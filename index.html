@@ -1,0 +1,642 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>Bilsthorpe PV Forecaster</title>
+  <!-- Tailwind CSS for responsive layout utilities -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter font for crisp mobile legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1b2640;
+      --border: #273554;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.15);
+      --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, 0.15);
+      --red: #f87171;
+      --radius: 16px;
+    }
+
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 92px;
+      overflow-x: hidden;
+    }
+
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(11, 17, 32, 0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+    }
+
+
+    .sun-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+      flex-shrink: 0;
+    }
+
+
+    .sync-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+
+    .sync-btn:active {
+      transform: scale(0.97);
+    }
+
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      flex-shrink: 0;
+    }
+
+
+    .dot.warn { background: var(--amber); }
+    .dot.err { background: var(--red); }
+
+
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 14px 14px 24px;
+    }
+
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.18s ease;
+    }
+
+
+    .tab-panel.active {
+      display: block;
+    }
+
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+    }
+
+
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 11px 10px;
+    }
+
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--amber-soft);
+      color: var(--amber);
+      white-space: nowrap;
+    }
+
+
+    .badge.green {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+
+    .badge.blue {
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+
+
+    .day-row {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+
+    .day-row.selected {
+      border-color: var(--amber);
+      background: #1e2b47;
+    }
+
+
+    .hourly-drawer {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: none;
+    }
+
+
+    .day-row.selected .hourly-drawer {
+      display: block;
+    }
+
+
+    .pending-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+
+    .pending-card.needs-input {
+      border-left: 4px solid var(--amber);
+    }
+
+
+    .pending-card.logged {
+      border-left: 4px solid var(--green);
+    }
+
+
+    .kwh-input {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+      padding: 11px 13px;
+      outline: none;
+    }
+
+
+    .kwh-input:focus {
+      border-color: var(--amber);
+    }
+
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0b1120;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+
+    select, input[type="date"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 14px;
+      padding: 10px 12px;
+      outline: none;
+    }
+
+
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #f59e0b, #10b981);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: rgba(19, 28, 49, 0.98);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    }
+
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 7px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 12px;
+      position: relative;
+    }
+
+
+    .nav-btn.active {
+      color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+
+    .nav-dot {
+      position: absolute;
+      top: 5px;
+      right: 22%;
+      background: var(--amber);
+      color: #0b1120;
+      font-size: 10px;
+      font-weight: 800;
+      min-width: 17px;
+      height: 17px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+    }
+
+
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--green);
+      color: #052e22;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 50;
+      white-space: nowrap;
+    }
+
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+
+  <!-- Sticky Top Header -->
+  <header>
+    <div class="max-w-[640px] mx-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="sun-badge" aria-hidden="true">☀️</div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight truncate m-0">Bilsthorpe PV Forecaster</h1>
+            <div class="text-[11px] text-slate-400 truncate">9.72 kWp AIKO E/W · NG22 8GG</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button class="sync-btn" onclick="openSaveModal()" title="Save or Copy HTML">
+            <span>⬇</span>
+            <span>Save App</span>
+          </button>
+          <button class="sync-btn" id="refreshBtn" onclick="syncWeather(true)">
+            <span id="syncIcon">↻</span>
+            <span>Refresh</span>
+          </button>
+        </div>
+      </div>
+      <div class="mt-2 flex items-center justify-between gap-2 flex-wrap">
+        <div class="status-pill">
+          <span class="dot" id="wxDot"></span>
+          <span id="wxStatusText">Connecting to Bilsthorpe weather...</span>
+        </div>
+        <div class="status-pill">
+          <span>Model:</span>
+          <strong id="kFactorBadge" class="text-amber-400 font-bold">1.00×</strong>
+        </div>
+      </div>
+    </div>
+  </header>
+
+
+  <main>
+    <!-- =====================================================================
+         TAB 1: 7-DAY FORECAST
+         ===================================================================== -->
+    <section id="tab-forecast" class="tab-panel active">
+      <div class="card">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm sm:text-base font-bold m-0">Next 7 Days Outlook</h2>
+          <span class="badge" id="forecastRangeBadge">7-Day Total</span>
+        </div>
+
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="stat-box">
+            <div class="text-[11px] text-slate-400 mb-1">Today Est.</div>
+            <div class="text-lg sm:text-xl font-extrabold tracking-tight" id="todayPredVal">-- <span class="text-xs font-semibold text-slate-400">kWh</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5 truncate" id="todayWxSub">Loading...</div>
+          </div>
+          <div class="stat-box">
+            <div class="text-[11px] text-slate-400 mb-1">Next 7 Days</div>
+            <div class="text-lg sm:text-xl font-extrabold tracking-tight" id="weekPredVal">-- <span class="text-xs font-semibold text-slate-400">kWh</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5 truncate" id="weekAvgSub">-- kWh/day</div>
+          </div>
+          <div class="stat-box">
+            <div class="text-[11px] text-slate-400 mb-1">Best Day</div>
+            <div class="text-lg sm:text-xl font-extrabold tracking-tight" id="bestDayVal">-- <span class="text-xs font-semibold text-slate-400">kWh</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5 truncate" id="bestDaySub">--</div>
+          </div>
+        </div>
+
+
+        <div class="w-full overflow-hidden mt-2" id="forecastChartWrap"></div>
+      </div>
+
+
+      <div class="card">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm sm:text-base font-bold m-0">Daily Breakdown</h2>
+          <span class="text-[11px] text-slate-400">Tap any day for hourly curve</span>
+        </div>
+        <div class="flex flex-col gap-2.5" id="forecastList"></div>
+      </div>
+    </section>
+
+
+    <!-- =====================================================================
+         TAB 2: LOG & TRAIN MODEL
+         ===================================================================== -->
+    <section id="tab-log" class="tab-panel">
+      <div class="card">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm sm:text-base font-bold m-0">Past Days (From 4 Dec 2026)</h2>
+          <span class="badge blue" id="trainedCountBadge">0 Days Trained</span>
+        </div>
+
+
+        <div class="text-xs text-slate-300 bg-[#1b2640] border border-[#273554] rounded-xl p-3 mb-3">
+          In your <strong>Hanchu iESS</strong> app, open <strong>Energy Analysis &rarr; Yield</strong> and type the yellow <strong>PV output (kWh)</strong> number below. Actual weather is pulled automatically.
+        </div>
+
+
+        <div id="elapsedDaysList"></div>
+      </div>
+
+
+      <div class="card">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm sm:text-base font-bold m-0">Log Any Other Date</h2>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+          <div>
+            <label for="customDateInput" class="block text-xs text-slate-400 font-semibold mb-1">Date (4 Dec 2026+)</label>
+            <input type="date" id="customDateInput" min="2026-12-04" />
+          </div>
+          <div>
+            <label for="customKwhInput" class="block text-xs text-slate-400 font-semibold mb-1">Actual PV Output (kWh)</label>
+            <input type="number" step="0.01" min="0" max="80" inputmode="decimal" id="customKwhInput" class="kwh-input w-full" style="padding:9px 12px;font-size:15px;" placeholder="e.g. 2.45" />
+          </div>
+        </div>
+        <button class="btn-primary w-full" onclick="saveCustomDateEntry()">Fetch Weather &amp; Save Reading</button>
+      </div>
+
+
+      <div class="card">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm sm:text-base font-bold m-0">Self-Learning Calibration</h2>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5 mb-3">
+          <div class="stat-box">
+            <div class="text-[11px] text-slate-400 mb-1">Site Factor</div>
+            <div class="text-lg sm:text-xl font-extrabold" id="calSiteVal">1.00×</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">vs MCS roof</div>
+          </div>
+          <div class="stat-box">
+            <div class="text-[11px] text-slate-400 mb-1">E / W Balance</div>
+            <div class="text-lg sm:text-xl font-extrabold" id="calEwVal">1.00</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">AM vs PM</div>
+          </div>
+          <div class="stat-box">
+            <div class="text-[11px] text-slate-400 mb-1">Avg Error</div>
+            <div class="text-lg sm:text-xl font-extrabold" id="calMaeVal">--</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">kWh/day</div>
+          </div>
+        </div>
+        <label for="learningSpeedSelect" class="block text-xs text-slate-400 font-semibold mb-1.5">Learning Speed</label>
+        <select id="learningSpeedSelect" onchange="updateLearningSpeed()">
+          <option value="0.35">Gentle (Smooths out odd days)</option>
+          <option value="0.65" selected>Balanced (Recommended)</option>
+          <option value="0.90">Fast (Adapts quickly to recent days)</option>
+        </select>
+      </div>
+    </section>
+
+
+    <!-- =====================================================================
+         TAB 3: PV HISTORY & BACKUP
+         ===================================================================== -->
+    <section id="tab-history" class="tab-panel">
+      <div class="card">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm sm:text-base font-bold m-0">Total PV Production</h2>
+          <span class="badge green">Since 4 Dec 2026</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="stat-box">
+            <div class="text-[11px] text-slate-400 mb-1">Total Logged</div>
+            <div class="text-lg sm:text-xl font-extrabold" id="histTotalKwh">0.0 <span class="text-xs font-semibold text-slate-400">kWh</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5" id="histDaysCount">0 days logged</div>
+          </div>
+          <div class="stat-box">
+            <div class="text-[11px] text-slate-400 mb-1">Daily Average</div>
+            <div class="text-lg sm:text-xl font-extrabold" id="histAvgKwh">0.0 <span class="text-xs font-semibold text-slate-400">kWh</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Recorded days</div>
+          </div>
+          <div class="stat-box">
+            <div class="text-[11px] text-slate-400 mb-1">Record Best</div>
+            <div class="text-lg sm:text-xl font-extrabold" id="histBestKwh">0.0 <span class="text-xs font-semibold text-slate-400">kWh</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5" id="histBestDate">--</div>
+          </div>
+        </div>
+        <div class="w-full overflow-hidden mt-2" id="historyChartWrap"></div>
+      </div>
+
+
+      <div class="card">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm sm:text-base font-bold m-0">Monthly Progress vs MCS Target</h2>
+        </div>
+        <div id="monthlyProgressList"></div>
+      </div>
+
+
+      <div class="card">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm sm:text-base font-bold m-0">Daily Solar Log</h2>
+          <span class="text-[11px] text-slate-400">Newest first</span>
+        </div>
+        <div id="historyLogList"></div>
+      </div>
+
+
+      <div class="card">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h2 class="text-sm sm:text-base font-bold m-0">Save App &amp; Data Backup</h2>
+        </div>
+        <p class="text-xs text-slate-400 mt-0 mb-3">
+          Copy or download the clean HTML app file, or back up and restore your logged solar readings.
+        </p>
+        <button class="btn-primary w-full mb-2.5" onclick="openSaveModal()">📲 Save / Copy Clean App HTML</button>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button class="btn-secondary w-full" onclick="exportBackup()">⬇ Backup Data</button>
+          <button class="btn-secondary w-full" onclick="document.getElementById('importFileInput').click()">⬆ Restore File</button>
+        </div>
+        <input type="file" id="importFileInput" accept=".json" class="hidden" onchange="importBackup(event)" />
+      </div>
+    </section>
+  </main>
+
+
+  <!-- Fixed Bottom Navigation Bar -->
+  <nav class="bottom-nav" aria-label="Primary Navigation">
+    <button class="nav-btn active" data-tab="forecast" onclick="switchTab('forecast')">
+      <span class="text-lg leading-none" aria-hidden="true">🌤️</span>
+      <span>7-Day Forecast</span>
+    </button>
+    <button class="nav-btn" data-tab="log" onclick="switchTab('log')">
+      <span class="text-lg leading-none" aria-hidden="true">📝</span>
+      <span>Log &amp; Train</span>
+      <span class="nav-dot" id="pendingBadge" style="display:none;">0</span>
+    </button>
+    <button class="nav-btn" data-tab="history" onclick="switchTab('history')">
+      <span class="text-lg leading-none" aria-hidden="true">📊</span>
+      <span>PV History</span>
+    </button>
+  </nav>
+
+
+  <!-- Clean HTML Copy / Save Modal -->
+  <div id="saveModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-[#273554] bg-[#131c31] p-5 shadow-2xl">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <h3 class="text-base font-bold text-slate-100 m-0">Save Clean HTML File</h3>
+        <button onclick="closeSaveModal()" class="rounded-lg bg-[#1b2640] px-2.5 py-1 text-xs font-bold text-slate-300 border border-[#273554]">✕</button>
+      </div>
+      <p class="text-xs text-slate-300 m
