@@ -1,16 +1,111 @@
-﻿<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0b1120" />
+<!DOCTYPE html>
+<html lang="en"><head><script>(function(){
+function slug(s){
+  try{return s.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu,'').replace(/\s+/g,'-');}
+  catch(e){return s.trim().toLowerCase().replace(/[^a-z0-9\s_-]/g,'').replace(/\s+/g,'-');}
+}
+function findHashTarget(hash){
+  if(!hash||hash==='#')return null;
+  var raw=hash.charAt(0)==='#'?hash.slice(1):hash;
+  var dec=raw;
+  try{dec=decodeURIComponent(raw);}catch(e){}
+  var el=document.getElementById(raw)||document.getElementById(dec);
+  if(el)return el;
+  try{
+    if(typeof CSS!=='undefined'&&CSS.escape){
+      el=document.querySelector('[name="'+CSS.escape(raw)+'"]')||
+         document.querySelector('[name="'+CSS.escape(dec)+'"]');
+    }else{
+      var named=document.getElementsByName(raw);
+      if(named&&named.length>0)return named[0];
+    }
+  }catch(e){}
+  if(el)return el;
+  var targetSlug=slug(dec);
+  if(targetSlug){
+    var headings=document.querySelectorAll('h1,h2,h3,h4,h5,h6');
+    for(var i=0;i<headings.length;i++){
+      if(slug(headings[i].textContent||'')===targetSlug)return headings[i];
+    }
+  }
+  return null;
+}
+function getInPageHash(a,href){
+  if(href.charAt(0)==='#')return href;
+  try{
+    var u=new URL(href,window.location.href);
+    if(u.hash&&u.origin===window.location.origin&&u.pathname===window.location.pathname){
+      return u.hash;
+    }
+  }catch(e){}
+  return null;
+}
+function findAnchor(target){
+  var el=target instanceof Element?target:(target&&target.parentElement?target.parentElement:null);
+  return el&&typeof el.closest==='function'?el.closest('a'):null;
+}
+function configureAnchor(a){
+  var href=a.getAttribute('href');
+  if(!href||href.trim().toLowerCase().indexOf('javascript:')===0||a.hasAttribute('download'))return;
+  if(getInPageHash(a,href)!==null)return;
+  var t=a.getAttribute('target');
+  if(!t||t.toLowerCase()!=='_blank'){a.setAttribute('target','_blank');}
+  if(!a.getAttribute('rel')){a.setAttribute('rel','noopener noreferrer');}
+}
+function configureAllAnchors(){
+  var anchors=document.querySelectorAll('a[href]');
+  for(var i=0;i<anchors.length;i++){configureAnchor(anchors[i]);}
+}
+function postOpenLink(rawUrl){
+  if(typeof rawUrl!=='string'||!rawUrl)return false;
+  try{
+    var u=new URL(rawUrl,document.baseURI);
+    if(u.protocol!=='http:'&&u.protocol!=='https:')return false;
+    window.parent.postMessage({'type':'robinCanvasOpenLink','url':u.href},'*');
+    return true;
+  }catch(e){return false;}
+}
+var nativeOpen=window.open;
+window.open=function(url){
+  if(url!==undefined&&url!==null&&postOpenLink(String(url)))return null;
+  return nativeOpen.apply(window,arguments);
+};
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',configureAllAnchors,{once:true});
+}else{
+  configureAllAnchors();
+}
+document.addEventListener('click',function(event){
+  var a=findAnchor(event.target);
+  if(a)configureAnchor(a);
+},{capture:true});
+document.addEventListener('click',function(event){
+  if(event.defaultPrevented)return;
+  var a=findAnchor(event.target);
+  if(!a)return;
+  var href=a.getAttribute('href');
+  if(!href||href.trim().toLowerCase().indexOf('javascript:')===0||a.hasAttribute('download'))return;
+  var hash=getInPageHash(a,href);
+  if(hash===null){
+    if(postOpenLink(a.href))event.preventDefault();
+    return;
+  }
+  event.preventDefault();
+  if(hash==='#'){window.scrollTo({top:0,behavior:'smooth'});return;}
+  var targetEl=findHashTarget(hash);
+  if(targetEl){targetEl.scrollIntoView({behavior:'smooth',block:'start'});}
+});
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0b1120">
   <title>Bilsthorpe PV Forecaster</title>
-  <!-- Tailwind CSS for responsive layout utilities -->
+  <!-- Tailwind CSS for responsive layout & spacing -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Inter font for crisp mobile legibility -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Inter font for mobile legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #0b1120;
@@ -20,21 +115,19 @@
       --text: #f1f5f9;
       --muted: #94a3b8;
       --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.15);
+      --amber-soft: rgba(245, 158, 11, 0.16);
       --green: #10b981;
-      --green-soft: rgba(16, 185, 129, 0.15);
+      --green-soft: rgba(16, 185, 129, 0.16);
       --blue: #38bdf8;
-      --blue-soft: rgba(56, 189, 248, 0.15);
+      --blue-soft: rgba(56, 189, 248, 0.16);
       --red: #f87171;
       --radius: 16px;
     }
-
 
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
-
 
     body {
       margin: 0;
@@ -43,21 +136,19 @@
       background-color: var(--bg);
       color: var(--text);
       line-height: 1.45;
-      padding-bottom: 92px;
+      padding-bottom: 94px;
       overflow-x: hidden;
     }
-
 
     header {
       position: sticky;
       top: 0;
       z-index: 30;
-      background: rgba(11, 17, 32, 0.95);
+      background: rgba(11, 17, 32, 0.96);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       padding: 12px 14px;
     }
-
 
     .sun-badge {
       width: 38px;
@@ -72,8 +163,7 @@
       flex-shrink: 0;
     }
 
-
-    .sync-btn {
+    .top-btn {
       background: var(--surface-2);
       color: var(--text);
       border: 1px solid var(--border);
@@ -89,11 +179,9 @@
       transition: transform 0.12s ease, border-color 0.15s ease;
     }
 
-
-    .sync-btn:active {
+    .top-btn:active {
       transform: scale(0.97);
     }
-
 
     .status-pill {
       display: inline-flex;
@@ -105,8 +193,8 @@
       border: 1px solid var(--border);
       font-size: 11px;
       color: var(--muted);
+      cursor: pointer;
     }
-
 
     .dot {
       width: 7px;
@@ -116,10 +204,8 @@
       flex-shrink: 0;
     }
 
-
     .dot.warn { background: var(--amber); }
     .dot.err { background: var(--red); }
-
 
     main {
       max-width: 640px;
@@ -127,23 +213,19 @@
       padding: 14px 14px 24px;
     }
 
-
     .tab-panel {
       display: none;
-      animation: fadeIn 0.18s ease;
+      animation: fadeIn 0.16s ease;
     }
-
 
     .tab-panel.active {
       display: block;
     }
 
-
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
-
 
     .card {
       background: var(--surface);
@@ -154,14 +236,12 @@
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
     }
 
-
     .stat-box {
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 13px;
       padding: 11px 10px;
     }
-
 
     .badge {
       font-size: 11px;
@@ -173,18 +253,15 @@
       white-space: nowrap;
     }
 
-
     .badge.green {
       background: var(--green-soft);
       color: var(--green);
     }
 
-
     .badge.blue {
       background: var(--blue-soft);
       color: var(--blue);
     }
-
 
     .day-row {
       background: var(--surface-2);
@@ -195,12 +272,10 @@
       transition: border-color 0.15s ease, background-color 0.15s ease;
     }
 
-
     .day-row.selected {
       border-color: var(--amber);
       background: #1e2b47;
     }
-
 
     .hourly-drawer {
       margin-top: 12px;
@@ -209,11 +284,9 @@
       display: none;
     }
 
-
     .day-row.selected .hourly-drawer {
       display: block;
     }
-
 
     .pending-card {
       background: var(--surface-2);
@@ -223,16 +296,13 @@
       margin-bottom: 12px;
     }
 
-
     .pending-card.needs-input {
       border-left: 4px solid var(--amber);
     }
 
-
     .pending-card.logged {
       border-left: 4px solid var(--green);
     }
-
 
     .kwh-input {
       flex: 1;
@@ -247,11 +317,9 @@
       outline: none;
     }
 
-
     .kwh-input:focus {
       border-color: var(--amber);
     }
-
 
     .btn-primary {
       background: linear-gradient(135deg, #f59e0b, #d97706);
@@ -265,11 +333,9 @@
       white-space: nowrap;
     }
 
-
     .btn-primary:active {
       transform: scale(0.98);
     }
-
 
     .btn-secondary {
       background: var(--surface-2);
@@ -282,7 +348,6 @@
       cursor: pointer;
     }
 
-
     select, input[type="date"] {
       width: 100%;
       background: var(--bg);
@@ -294,7 +359,6 @@
       outline: none;
     }
 
-
     .bar-track {
       width: 100%;
       height: 8px;
@@ -304,14 +368,12 @@
       margin-top: 6px;
     }
 
-
     .bar-fill {
       height: 100%;
       background: linear-gradient(90deg, #f59e0b, #10b981);
       border-radius: 999px;
       transition: width 0.3s ease;
     }
-
 
     nav.bottom-nav {
       position: fixed;
@@ -326,7 +388,6 @@
       grid-template-columns: repeat(3, 1fr);
       padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
     }
-
 
     .nav-btn {
       background: none;
@@ -345,12 +406,10 @@
       position: relative;
     }
 
-
     .nav-btn.active {
       color: var(--amber);
       background: var(--amber-soft);
     }
-
 
     .nav-dot {
       position: absolute;
@@ -369,7 +428,6 @@
       padding: 0 4px;
     }
 
-
     .toast {
       position: fixed;
       bottom: 84px;
@@ -386,20 +444,19 @@
       pointer-events: none;
       transition: all 0.25s ease;
       z-index: 50;
-      white-space: nowrap;
+      max-width: 92vw;
+      text-align: center;
     }
-
 
     .toast.show {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
   </style>
-</head>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.inset-0{inset:0px}.z-50{z-index:50}.m-0{margin:0px}.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-2{margin-bottom:0.5rem}.mb-2\.5{margin-bottom:0.625rem}.mb-3{margin-bottom:0.75rem}.mt-0{margin-top:0px}.mt-0\.5{margin-top:0.125rem}.mt-2{margin-top:0.5rem}.block{display:block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-24{height:6rem}.w-full{width:100%}.w-8{width:2rem}.min-w-0{min-width:0px}.max-w-\[640px\]{max-width:640px}.max-w-md{max-width:28rem}.flex-shrink-0{flex-shrink:0}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.overflow-hidden{overflow:hidden}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded-2xl{border-radius:1rem}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-\[\#273554\]{--tw-border-opacity:1;border-color:rgb(39 53 84 / var(--tw-border-opacity, 1))}.bg-\[\#0b1120\]{--tw-bg-opacity:1;background-color:rgb(11 17 32 / var(--tw-bg-opacity, 1))}.bg-\[\#131c31\]{--tw-bg-opacity:1;background-color:rgb(19 28 49 / var(--tw-bg-opacity, 1))}.bg-\[\#1b2640\]{--tw-bg-opacity:1;background-color:rgb(27 38 64 / var(--tw-bg-opacity, 1))}.bg-black\/80{background-color:rgb(0 0 0 / 0.8)}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.pb-1{padding-bottom:0.25rem}.pt-3{padding-top:0.75rem}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-2xl{font-size:1.5rem;line-height:2rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-semibold{font-weight:600}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.tracking-tight{letter-spacing:-0.025em}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36 / var(--tw-text-opacity, 1))}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.last\:mb-0:last-child{margin-bottom:0px}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}@media (min-width: 640px){.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}</style></head>
 <body>
 
-
-  <!-- Sticky Top Header -->
+  <!-- Sticky Mobile Header -->
   <header>
     <div class="max-w-[640px] mx-auto">
       <div class="flex items-center justify-between gap-2">
@@ -411,29 +468,28 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 flex-shrink-0">
-          <button class="sync-btn" onclick="openSaveModal()" title="Save or Copy HTML">
+          <button class="top-btn" onclick="openSaveModal()" title="Save or Copy HTML">
             <span>⬇</span>
-            <span>Save App</span>
+            <span>Save / Code</span>
           </button>
-          <button class="sync-btn" id="refreshBtn" onclick="syncWeather(true)">
+          <button class="top-btn" id="refreshBtn" onclick="syncWeather(true)">
             <span id="syncIcon">↻</span>
             <span>Refresh</span>
           </button>
         </div>
       </div>
       <div class="mt-2 flex items-center justify-between gap-2 flex-wrap">
-        <div class="status-pill">
+        <button type="button" class="status-pill" onclick="showWeatherDiagnostics()" title="Tap for connection details">
           <span class="dot" id="wxDot"></span>
-          <span id="wxStatusText">Connecting to Bilsthorpe weather...</span>
-        </div>
-        <div class="status-pill">
+          <span id="wxStatusText">Live Bilsthorpe weather · 08:29</span>
+        </button>
+        <div class="status-pill" style="cursor:default;">
           <span>Model:</span>
           <strong id="kFactorBadge" class="text-amber-400 font-bold">1.00×</strong>
         </div>
       </div>
     </div>
   </header>
-
 
   <main>
     <!-- =====================================================================
@@ -446,39 +502,362 @@
           <span class="badge" id="forecastRangeBadge">7-Day Total</span>
         </div>
 
-
         <div class="grid grid-cols-3 gap-2.5">
           <div class="stat-box">
             <div class="text-[11px] text-slate-400 mb-1">Today Est.</div>
-            <div class="text-lg sm:text-xl font-extrabold tracking-tight" id="todayPredVal">-- <span class="text-xs font-semibold text-slate-400">kWh</span></div>
-            <div class="text-[11px] text-slate-400 mt-0.5 truncate" id="todayWxSub">Loading...</div>
+            <div class="text-lg sm:text-xl font-extrabold tracking-tight" id="todayPredVal">6.0 <span class="text-xs font-semibold text-slate-400">kWh</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5 truncate" id="todayWxSub">☁️ Overcast</div>
           </div>
           <div class="stat-box">
             <div class="text-[11px] text-slate-400 mb-1">Next 7 Days</div>
-            <div class="text-lg sm:text-xl font-extrabold tracking-tight" id="weekPredVal">-- <span class="text-xs font-semibold text-slate-400">kWh</span></div>
-            <div class="text-[11px] text-slate-400 mt-0.5 truncate" id="weekAvgSub">-- kWh/day</div>
+            <div class="text-lg sm:text-xl font-extrabold tracking-tight" id="weekPredVal">21.9 <span class="text-xs font-semibold text-slate-400">kWh</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5 truncate" id="weekAvgSub">3.1 kWh/day avg</div>
           </div>
           <div class="stat-box">
             <div class="text-[11px] text-slate-400 mb-1">Best Day</div>
-            <div class="text-lg sm:text-xl font-extrabold tracking-tight" id="bestDayVal">-- <span class="text-xs font-semibold text-slate-400">kWh</span></div>
-            <div class="text-[11px] text-slate-400 mt-0.5 truncate" id="bestDaySub">--</div>
+            <div class="text-lg sm:text-xl font-extrabold tracking-tight" id="bestDayVal">4.7 <span class="text-xs font-semibold text-slate-400">kWh</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5 truncate" id="bestDaySub">Thu 17 Dec</div>
           </div>
         </div>
 
-
-        <div class="w-full overflow-hidden mt-2" id="forecastChartWrap"></div>
+        <div class="w-full overflow-hidden mt-2" id="forecastChartWrap">
+        <svg viewBox="0 0 560 160" width="100%" style="display:block;">
+          <line x1="28" y1="134" x2="554" y2="134" stroke="#273554" stroke-width="1"></line>
+          <text x="2" y="28" fill="#64748b" font-size="10">8</text>
+          <text x="2" y="134" fill="#64748b" font-size="10">0</text>
+          
+          <line x1="61.25" y1="34.86956521739131" x2="61.25" y2="70.62152530292231" stroke="#64748b" stroke-width="2" stroke-linecap="round"></line>
+          <line x1="57.25" y1="34.86956521739131" x2="65.25" y2="34.86956521739131" stroke="#64748b" stroke-width="1.5"></line>
+          <line x1="57.25" y1="70.62152530292231" x2="65.25" y2="70.62152530292231" stroke="#64748b" stroke-width="1.5"></line>
+          <rect x="44.25" y="52.7455452601568" width="34" height="81.2544547398432" rx="6" fill="#38bdf8" opacity="0.92"></rect>
+          <text x="61.25" y="29.86956521739131" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">6.0</text>
+          <text x="61.25" y="154" text-anchor="middle" fill="#94a3b8" font-size="11">Now</text>
+        
+          <line x1="127.75" y1="68.92018072234038" x2="127.75" y2="92.39159095362746" stroke="#64748b" stroke-width="2" stroke-linecap="round"></line>
+          <line x1="123.75" y1="68.92018072234038" x2="131.75" y2="68.92018072234038" stroke="#64748b" stroke-width="1.5"></line>
+          <line x1="123.75" y1="92.39159095362746" x2="131.75" y2="92.39159095362746" stroke="#64748b" stroke-width="1.5"></line>
+          <rect x="110.75" y="80.6558858379839" width="34" height="53.34411416201609" rx="6" fill="#f59e0b" opacity="0.92"></rect>
+          <text x="127.75" y="63.920180722340376" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">3.9</text>
+          <text x="127.75" y="154" text-anchor="middle" fill="#94a3b8" font-size="11">Sat</text>
+        
+          <line x1="194.25" y1="94.82114994197408" x2="194.25" y2="108.9512270120818" stroke="#64748b" stroke-width="2" stroke-linecap="round"></line>
+          <line x1="190.25" y1="94.82114994197408" x2="198.25" y2="94.82114994197408" stroke="#64748b" stroke-width="1.5"></line>
+          <line x1="190.25" y1="108.9512270120818" x2="198.25" y2="108.9512270120818" stroke="#64748b" stroke-width="1.5"></line>
+          <rect x="177.25" y="101.88618847702793" width="34" height="32.113811522972064" rx="6" fill="#f59e0b" opacity="0.92"></rect>
+          <text x="194.25" y="89.82114994197408" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">2.4</text>
+          <text x="194.25" y="154" text-anchor="middle" fill="#94a3b8" font-size="11">Sun</text>
+        
+          <line x1="260.75" y1="62.56259908314517" x2="260.75" y2="88.32690761053544" stroke="#64748b" stroke-width="2" stroke-linecap="round"></line>
+          <line x1="256.75" y1="62.56259908314517" x2="264.75" y2="62.56259908314517" stroke="#64748b" stroke-width="1.5"></line>
+          <line x1="256.75" y1="88.32690761053544" x2="264.75" y2="88.32690761053544" stroke="#64748b" stroke-width="1.5"></line>
+          <rect x="243.75" y="75.44475334684032" width="34" height="58.555246653159685" rx="6" fill="#f59e0b" opacity="0.92"></rect>
+          <text x="260.75" y="57.56259908314517" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">4.3</text>
+          <text x="260.75" y="154" text-anchor="middle" fill="#94a3b8" font-size="11">Mon</text>
+        
+          <line x1="327.25" y1="78.96703853009157" x2="327.25" y2="98.81499184710772" stroke="#64748b" stroke-width="2" stroke-linecap="round"></line>
+          <line x1="323.25" y1="78.96703853009157" x2="331.25" y2="78.96703853009157" stroke="#64748b" stroke-width="1.5"></line>
+          <line x1="323.25" y1="98.81499184710772" x2="331.25" y2="98.81499184710772" stroke="#64748b" stroke-width="1.5"></line>
+          <rect x="310.25" y="88.89101518859965" width="34" height="45.108984811400354" rx="6" fill="#f59e0b" opacity="0.92"></rect>
+          <text x="327.25" y="73.96703853009157" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">3.3</text>
+          <text x="327.25" y="154" text-anchor="middle" fill="#94a3b8" font-size="11">Tue</text>
+        
+          <line x1="393.75" y1="94.71403849973237" x2="393.75" y2="108.88274592605839" stroke="#64748b" stroke-width="2" stroke-linecap="round"></line>
+          <line x1="389.75" y1="94.71403849973237" x2="397.75" y2="94.71403849973237" stroke="#64748b" stroke-width="1.5"></line>
+          <line x1="389.75" y1="108.88274592605839" x2="397.75" y2="108.88274592605839" stroke="#64748b" stroke-width="1.5"></line>
+          <rect x="376.75" y="101.79839221289538" width="34" height="32.20160778710462" rx="6" fill="#f59e0b" opacity="0.92"></rect>
+          <text x="393.75" y="89.71403849973237" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">2.4</text>
+          <text x="393.75" y="154" text-anchor="middle" fill="#94a3b8" font-size="11">Wed</text>
+        
+          <line x1="460.25" y1="56.33202679607216" x2="460.25" y2="84.34342696798056" stroke="#64748b" stroke-width="2" stroke-linecap="round"></line>
+          <line x1="456.25" y1="56.33202679607216" x2="464.25" y2="56.33202679607216" stroke="#64748b" stroke-width="1.5"></line>
+          <line x1="456.25" y1="84.34342696798056" x2="464.25" y2="84.34342696798056" stroke="#64748b" stroke-width="1.5"></line>
+          <rect x="443.25" y="70.33772688202636" width="34" height="63.66227311797364" rx="6" fill="#f59e0b" opacity="0.92"></rect>
+          <text x="460.25" y="51.33202679607216" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">4.7</text>
+          <text x="460.25" y="154" text-anchor="middle" fill="#94a3b8" font-size="11">Thu</text>
+        
+          <line x1="526.75" y1="119.74336990031738" x2="526.75" y2="126.5055615122503" stroke="#64748b" stroke-width="2" stroke-linecap="round"></line>
+          <line x1="522.75" y1="119.74336990031738" x2="530.75" y2="119.74336990031738" stroke="#64748b" stroke-width="1.5"></line>
+          <line x1="522.75" y1="126.5055615122503" x2="530.75" y2="126.5055615122503" stroke="#64748b" stroke-width="1.5"></line>
+          <rect x="509.75" y="123.12446570628384" width="34" height="10.875534293716164" rx="6" fill="#f59e0b" opacity="0.92"></rect>
+          <text x="526.75" y="114.74336990031738" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">0.8</text>
+          <text x="526.75" y="154" text-anchor="middle" fill="#94a3b8" font-size="11">Fri</text>
+        
+        </svg>
       </div>
-
+      </div>
 
       <div class="card">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h2 class="text-sm sm:text-base font-bold m-0">Daily Breakdown</h2>
           <span class="text-[11px] text-slate-400">Tap any day for hourly curve</span>
         </div>
-        <div class="flex flex-col gap-2.5" id="forecastList"></div>
+        <div class="flex flex-col gap-2.5" id="forecastList">
+          <div class="day-row " onclick="toggleForecastDay('2026-12-11')">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="text-2xl w-8 text-center flex-shrink-0">☁️</div>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold truncate">Today · Fri 11 Dec</div>
+                  <div class="text-xs text-slate-400 mt-0.5 truncate">Overcast · 55% cloud · -1°/6°C</div>
+                </div>
+              </div>
+              <div class="text-right flex-shrink-0">
+                <div class="text-base sm:text-lg font-extrabold text-amber-400">6.0 kWh</div>
+                <div class="text-[11px] text-slate-400">Range 4.7–7.3</div>
+              </div>
+            </div>
+            <div class="hourly-drawer">
+              <div class="flex flex-wrap gap-2 mb-2 text-[11px]">
+                <div class="bg-[#131c31] border border-[#273554] rounded-lg px-2.5 py-1 text-slate-400">
+                  🌅 East (12 panels): <strong class="text-slate-100">50%</strong>
+                </div>
+                <div class="bg-[#131c31] border border-[#273554] rounded-lg px-2.5 py-1 text-slate-400">
+                  🌇 West (6 panels): <strong class="text-slate-100">50%</strong>
+                </div>
+              </div>
+              <svg viewBox="0 0 320 78" width="100%" style="display:block;background:#0b1120;border-radius:10px;border:1px solid #273554;">
+                <polyline fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="12.0,62.0 34.8,62.0 57.5,62.0 80.3,53.2 103.1,33.5 125.8,16.4 148.6,14.0 171.4,16.0 194.2,25.3 216.9,44.8 239.7,62.0 262.5,62.0 285.2,62.0 308.0,62.0"></polyline>
+                <text x="12" y="73" fill="#64748b" font-size="9">06:00</text>
+                <text x="148" y="73" fill="#64748b" font-size="9">12:00</text>
+                <text x="282" y="73" fill="#64748b" font-size="9">19:00</text>
+                <text x="308" y="14" text-anchor="end" fill="#94a3b8" font-size="9">Peak 1.25 kW</text>
+              </svg>
+            </div>
+          </div>
+        
+          <div class="day-row " onclick="toggleForecastDay('2026-12-12')">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="text-2xl w-8 text-center flex-shrink-0">🌧️</div>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold truncate">Tomorrow · Sat 12 Dec</div>
+                  <div class="text-xs text-slate-400 mt-0.5 truncate">Rain / Showers · 77% cloud · -2°/10°C</div>
+                </div>
+              </div>
+              <div class="text-right flex-shrink-0">
+                <div class="text-base sm:text-lg font-extrabold text-amber-400">3.9 kWh</div>
+                <div class="text-[11px] text-slate-400">Range 3.1–4.8</div>
+              </div>
+            </div>
+            <div class="hourly-drawer">
+              <div class="flex flex-wrap gap-2 mb-2 text-[11px]">
+                <div class="bg-[#131c31] border border-[#273554] rounded-lg px-2.5 py-1 text-slate-400">
+                  🌅 East (12 panels): <strong class="text-slate-100">68%</strong>
+                </div>
+                <div class="bg-[#131c31] border border-[#273554] rounded-lg px-2.5 py-1 text-slate-400">
+                  🌇 West (6 panels): <strong class="text-slate-100">32%</strong>
+                </div>
+              </div>
+              <svg viewBox="0 0 320 78" width="100%" style="display:block;background:#0b1120;border-radius:10px;border:1px solid #273554;">
+                <polyline fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="12.0,62.0 34.8,62.0 57.5,62.0 80.3,49.3 103.1,38.4 125.8,14.0 148.6,15.6 171.4,31.3 194.2,47.2 216.9,55.9 239.7,62.0 262.5,62.0 285.2,62.0 308.0,62.0"></polyline>
+                <text x="12" y="73" fill="#64748b" font-size="9">06:00</text>
+                <text x="148" y="73" fill="#64748b" font-size="9">12:00</text>
+                <text x="282" y="73" fill="#64748b" font-size="9">19:00</text>
+                <text x="308" y="14" text-anchor="end" fill="#94a3b8" font-size="9">Peak 1.04 kW</text>
+              </svg>
+            </div>
+          </div>
+        
+          <div class="day-row " onclick="toggleForecastDay('2026-12-13')">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="text-2xl w-8 text-center flex-shrink-0">☁️</div>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold truncate">Sun 13 Dec</div>
+                  <div class="text-xs text-slate-400 mt-0.5 truncate">Overcast · 98% cloud · 7°/8°C</div>
+                </div>
+              </div>
+              <div class="text-right flex-shrink-0">
+                <div class="text-base sm:text-lg font-extrabold text-amber-400">2.4 kWh</div>
+                <div class="text-[11px] text-slate-400">Range 1.9–2.9</div>
+              </div>
+            </div>
+            <div class="hourly-drawer">
+              <div class="flex flex-wrap gap-2 mb-2 text-[11px]">
+                <div class="bg-[#131c31] border border-[#273554] rounded-lg px-2.5 py-1 text-slate-400">
+                  🌅 East (12 panels): <strong class="text-slate-100">63%</strong>
+                </div>
+                <div class="bg-[#131c31] border border-[#273554] rounded-lg px-2.5 py-1 text-slate-400">
+                  🌇 West (6 panels): <strong class="text-slate-100">37%</strong>
+                </div>
+              </div>
+              <svg viewBox="0 0 320 78" width="100%" style="display:block;background:#0b1120;border-radius:10px;border:1px solid #273554;">
+                <polyline fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="12.0,62.0 34.8,62.0 57.5,62.0 80.3,56.0 103.1,33.7 125.8,20.3 148.6,18.4 171.4,14.0 194.2,31.0 216.9,45.8 239.7,62.0 262.5,62.0 285.2,62.0 308.0,62.0"></polyline>
+                <text x="12" y="73" fill="#64748b" font-size="9">06:00</text>
+                <text x="148" y="73" fill="#64748b" font-size="9">12:00</text>
+                <text x="282" y="73" fill="#64748b" font-size="9">19:00</text>
+                <text x="308" y="14" text-anchor="end" fill="#94a3b8" font-size="9">Peak 0.53 kW</text>
+              </svg>
+            </div>
+          </div>
+        
+          <div class="day-row " onclick="toggleForecastDay('2026-12-14')">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="text-2xl w-8 text-center flex-shrink-0">🌧️</div>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold truncate">Mon 14 Dec</div>
+                  <div class="text-xs text-slate-400 mt-0.5 truncate">Rain / Showers · 100% cloud · 7°/12°C</div>
+                </div>
+              </div>
+              <div class="text-right flex-shrink-0">
+                <div class="text-base sm:text-lg font-extrabold text-amber-400">4.3 kWh</div>
+                <div class="text-[11px] text-slate-400">Range 3.4–5.3</div>
+              </div>
+            </div>
+            <div class="hourly-drawer">
+              <div class="flex flex-wrap gap-2 mb-2 text-[11px]">
+                <div class="bg-[#131c31] border border-[#273554] rounded-lg px-2.5 py-1 text-slate-400">
+                  🌅 East (12 panels): <strong class="text-slate-100">57%</strong>
+                </div>
+                <div class="bg-[#131c31] border border-[#273554] rounded-lg px-2.5 py-1 text-slate-400">
+                  🌇 West (6 panels): <strong class="text-slate-100">43%</strong>
+                </div>
+              </div>
+              <svg viewBox="0 0 320 78" width="100%" style="display:block;background:#0b1120;border-radius:10px;border:1px solid #273554;">
+                <polyline fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="12.0,62.0 34.8,62.0 57.5,62.0 80.3,56.4 103.1,43.0 125.8,27.6 148.6,14.9 171.4,14.0 194.2,27.3 216.9,45.6 239.7,62.0 262.5,62.0 285.2,62.0 308.0,62.0"></polyline>
+                <text x="12" y="73" fill="#64748b" font-size="9">06:00</text>
+                <text x="148" y="73" fill="#64748b" font-size="9">12:00</text>
+                <text x="282" y="73" fill="#64748b" font-size="9">19:00</text>
+                <text x="308" y="14" text-anchor="end" fill="#94a3b8" font-size="9">Peak 1.01 kW</text>
+              </svg>
+            </div>
+          </div>
+        
+          <div class="day-row " onclick="toggleForecastDay('2026-12-15')">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="text-2xl w-8 text-center flex-shrink-0">🌧️</div>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold truncate">Tue 15 Dec</div>
+                  <div class="text-xs text-slate-400 mt-0.5 truncate">Rain / Showers · 100% cloud · 8°/12°C</div>
+                </div>
+              </div>
+              <div class="text-right flex-shrink-0">
+                <div class="text-base sm:text-lg font-extrabold text-amber-400">3.3 kWh</div>
+                <div class="text-[11px] text-slate-400">Range 2.6–4.1</div>
+              </div>
+            </div>
+            <div class="hourly-drawer">
+              <div class="flex flex-wrap gap-2 mb-2 text-[11px]">
+                <div class="bg-[#131c31] border border-[#273554] rounded-lg px-2.5 py-1 text-slate-400">
+                  🌅 East (12 panels): <strong class="text-slate-100">56%</strong>
+                </div>
+                <div class="bg-[#131c31] border border-[#273554] rounded-lg px-2.5 py-1 text-slate-400">
+                  🌇 West (6 panels): <strong class="text-slate-100">44%</strong>
+                </div>
+              </div>
+              <svg viewBox="0 0 320 78" width="100%" style="display:block;background:#0b1120;border-radius:10px;border:1px solid #273554;">
+                <polyline fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="12.0,62.0 34.8,62.0 57.5,62.0 80.3,60.8 103.1,49.2 125.8,36.6 148.6,27.9 171.4,14.0 194.2,23.0 216.9,42.0 239.7,62.0 262.5,62.0 285.2,62.0 308.0,62.0"></polyline>
+                <text x="12" y="73" fill="#64748b" font-size="9">06:00</text>
+                <text x="148" y="73" fill="#64748b" font-size="9">12:00</text>
+                <text x="282" y="73" fill="#64748b" font-size="9">19:00</text>
+                <text x="308" y="14" text-anchor="end" fill="#94a3b8" font-size="9">Peak 0.89 kW</text>
+              </svg>
+            </div>
+          </div>
+        
+          <div class="day-row " onclick="toggleForecastDay('2026-12-16')">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="text-2xl w-8 text-center flex-shrink-0">🌧️</div>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold truncate">Wed 16 Dec</div>
+                  <div class="text-xs text-slate-400 mt-0.5 truncate">Rain / Showers · 100% cloud · 10°/12°C</div>
+                </div>
+              </div>
+              <div class="text-right flex-shrink-0">
+                <div class="text-base sm:text-lg font-extrabold text-amber-400">2.4 kWh</div>
+                <div class="text-[11px] text-slate-400">Range 1.9–2.9</div>
+              </div>
+            </div>
+            <div class="hourly-drawer">
+              <div class="flex flex-wrap gap-2 mb-2 text-[11px]">
+                <div class="bg-[#131c31] border border-[#273554] rounded-lg px-2.5 py-1 text-slate-400">
+                  🌅 East (12 panels): <strong class="text-slate-100">57%</strong>
+                </div>
+                <div class="bg-[#131c31] border border-[#273554] rounded-lg px-2.5 py-1 text-slate-400">
+                  🌇 West (6 panels): <strong class="text-slate-100">43%</strong>
+                </div>
+              </div>
+              <svg viewBox="0 0 320 78" width="100%" style="display:block;background:#0b1120;border-radius:10px;border:1px solid #273554;">
+                <polyline fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="12.0,62.0 34.8,62.0 57.5,62.0 80.3,62.0 103.1,53.9 125.8,51.1 148.6,45.7 171.4,14.0 194.2,20.5 216.9,41.1 239.7,62.0 262.5,62.0 285.2,62.0 308.0,62.0"></polyline>
+                <text x="12" y="73" fill="#64748b" font-size="9">06:00</text>
+                <text x="148" y="73" fill="#64748b" font-size="9">12:00</text>
+                <text x="282" y="73" fill="#64748b" font-size="9">19:00</text>
+                <text x="308" y="14" text-anchor="end" fill="#94a3b8" font-size="9">Peak 0.78 kW</text>
+              </svg>
+            </div>
+          </div>
+        
+          <div class="day-row " onclick="toggleForecastDay('2026-12-17')">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="text-2xl w-8 text-center flex-shrink-0">🌧️</div>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold truncate">Thu 17 Dec</div>
+                  <div class="text-xs text-slate-400 mt-0.5 truncate">Rain / Showers · 97% cloud · 2°/10°C</div>
+                </div>
+              </div>
+              <div class="text-right flex-shrink-0">
+                <div class="text-base sm:text-lg font-extrabold text-amber-400">4.7 kWh</div>
+                <div class="text-[11px] text-slate-400">Range 3.7–5.7</div>
+              </div>
+            </div>
+            <div class="hourly-drawer">
+              <div class="flex flex-wrap gap-2 mb-2 text-[11px]">
+                <div class="bg-[#131c31] border border-[#273554] rounded-lg px-2.5 py-1 text-slate-400">
+                  🌅 East (12 panels): <strong class="text-slate-100">39%</strong>
+                </div>
+                <div class="bg-[#131c31] border border-[#273554] rounded-lg px-2.5 py-1 text-slate-400">
+                  🌇 West (6 panels): <strong class="text-slate-100">61%</strong>
+                </div>
+              </div>
+              <svg viewBox="0 0 320 78" width="100%" style="display:block;background:#0b1120;border-radius:10px;border:1px solid #273554;">
+                <polyline fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="12.0,62.0 34.8,62.0 57.5,62.0 80.3,60.1 103.1,46.3 125.8,35.6 148.6,33.5 171.4,14.0 194.2,18.6 216.9,34.6 239.7,62.0 262.5,62.0 285.2,62.0 308.0,62.0"></polyline>
+                <text x="12" y="73" fill="#64748b" font-size="9">06:00</text>
+                <text x="148" y="73" fill="#64748b" font-size="9">12:00</text>
+                <text x="282" y="73" fill="#64748b" font-size="9">19:00</text>
+                <text x="308" y="14" text-anchor="end" fill="#94a3b8" font-size="9">Peak 1.18 kW</text>
+              </svg>
+            </div>
+          </div>
+        
+          <div class="day-row " onclick="toggleForecastDay('2026-12-18')">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="text-2xl w-8 text-center flex-shrink-0">🌧️</div>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold truncate">Fri 18 Dec</div>
+                  <div class="text-xs text-slate-400 mt-0.5 truncate">Rain / Showers · 87% cloud · 1°/10°C</div>
+                </div>
+              </div>
+              <div class="text-right flex-shrink-0">
+                <div class="text-base sm:text-lg font-extrabold text-amber-400">0.8 kWh</div>
+                <div class="text-[11px] text-slate-400">Range 0.6–1.1</div>
+              </div>
+            </div>
+            <div class="hourly-drawer">
+              <div class="flex flex-wrap gap-2 mb-2 text-[11px]">
+                <div class="bg-[#131c31] border border-[#273554] rounded-lg px-2.5 py-1 text-slate-400">
+                  🌅 East (12 panels): <strong class="text-slate-100">67%</strong>
+                </div>
+                <div class="bg-[#131c31] border border-[#273554] rounded-lg px-2.5 py-1 text-slate-400">
+                  🌇 West (6 panels): <strong class="text-slate-100">33%</strong>
+                </div>
+              </div>
+              <svg viewBox="0 0 320 78" width="100%" style="display:block;background:#0b1120;border-radius:10px;border:1px solid #273554;">
+                <polyline fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="12.0,62.0 34.8,62.0 57.5,62.0 80.3,62.0 103.1,54.1 125.8,46.6 148.6,42.5 171.4,45.3 194.2,49.8 216.9,56.5 239.7,62.0 262.5,62.0 285.2,62.0 308.0,62.0"></polyline>
+                <text x="12" y="73" fill="#64748b" font-size="9">06:00</text>
+                <text x="148" y="73" fill="#64748b" font-size="9">12:00</text>
+                <text x="282" y="73" fill="#64748b" font-size="9">19:00</text>
+                <text x="308" y="14" text-anchor="end" fill="#94a3b8" font-size="9">Peak 0.50 kW</text>
+              </svg>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
-
 
     <!-- =====================================================================
          TAB 2: LOG & TRAIN MODEL
@@ -490,15 +869,166 @@
           <span class="badge blue" id="trainedCountBadge">0 Days Trained</span>
         </div>
 
-
         <div class="text-xs text-slate-300 bg-[#1b2640] border border-[#273554] rounded-xl p-3 mb-3">
-          In your <strong>Hanchu iESS</strong> app, open <strong>Energy Analysis &rarr; Yield</strong> and type the yellow <strong>PV output (kWh)</strong> number below. Actual weather is pulled automatically.
+          In your <strong>Hanchu iESS</strong> app, open <strong>Energy Analysis → Yield</strong> and type the yellow <strong>PV output (kWh)</strong> number below. Actual weather is pulled automatically.
         </div>
 
-
-        <div id="elapsedDaysList"></div>
+        <div id="elapsedDaysList">
+          <div class="pending-card needs-input">
+            <div class="flex items-start justify-between gap-2 mb-2.5">
+              <div>
+                <div class="font-bold text-sm">Yesterday · Thu, 10 Dec 2026</div>
+                <div class="text-xs text-slate-400 mt-0.5">
+                  Model expected: <strong class="text-slate-100">3.44 kWh</strong>
+                </div>
+              </div>
+              <div class="text-right"><span class="badge">Needs Actual PV</span></div>
+            </div>
+            <div class="bg-[#131c31] border border-[#273554] rounded-xl px-3 py-2 text-xs text-slate-400 mb-3 flex items-center justify-between flex-wrap gap-1.5">
+              <span>🌧️ <strong class="text-slate-200">Rain / Showers</strong></span>
+              <span>Cloud: 90% · Max 12°C</span>
+            </div>
+            <div class="flex items-stretch gap-2">
+              <input type="number" step="0.01" min="0" max="80" inputmode="decimal" class="kwh-input" id="actual_in_0" value="" placeholder="Hanchu PV kWh (e.g. 1.45)">
+              <button class="btn-primary" onclick="saveDailyActual('2026-12-10', 'actual_in_0')">
+                Save &amp; Train
+              </button>
+            </div>
+          </div>
+        
+          <div class="pending-card needs-input">
+            <div class="flex items-start justify-between gap-2 mb-2.5">
+              <div>
+                <div class="font-bold text-sm">Wed, 9 Dec 2026</div>
+                <div class="text-xs text-slate-400 mt-0.5">
+                  Model expected: <strong class="text-slate-100">3.04 kWh</strong>
+                </div>
+              </div>
+              <div class="text-right"><span class="badge">Needs Actual PV</span></div>
+            </div>
+            <div class="bg-[#131c31] border border-[#273554] rounded-xl px-3 py-2 text-xs text-slate-400 mb-3 flex items-center justify-between flex-wrap gap-1.5">
+              <span>🌧️ <strong class="text-slate-200">Rain / Showers</strong></span>
+              <span>Cloud: 90% · Max 12°C</span>
+            </div>
+            <div class="flex items-stretch gap-2">
+              <input type="number" step="0.01" min="0" max="80" inputmode="decimal" class="kwh-input" id="actual_in_1" value="" placeholder="Hanchu PV kWh (e.g. 1.45)">
+              <button class="btn-primary" onclick="saveDailyActual('2026-12-09', 'actual_in_1')">
+                Save &amp; Train
+              </button>
+            </div>
+          </div>
+        
+          <div class="pending-card needs-input">
+            <div class="flex items-start justify-between gap-2 mb-2.5">
+              <div>
+                <div class="font-bold text-sm">Tue, 8 Dec 2026</div>
+                <div class="text-xs text-slate-400 mt-0.5">
+                  Model expected: <strong class="text-slate-100">5.24 kWh</strong>
+                </div>
+              </div>
+              <div class="text-right"><span class="badge">Needs Actual PV</span></div>
+            </div>
+            <div class="bg-[#131c31] border border-[#273554] rounded-xl px-3 py-2 text-xs text-slate-400 mb-3 flex items-center justify-between flex-wrap gap-1.5">
+              <span>🌧️ <strong class="text-slate-200">Rain / Showers</strong></span>
+              <span>Cloud: 77% · Max 11°C</span>
+            </div>
+            <div class="flex items-stretch gap-2">
+              <input type="number" step="0.01" min="0" max="80" inputmode="decimal" class="kwh-input" id="actual_in_2" value="" placeholder="Hanchu PV kWh (e.g. 1.45)">
+              <button class="btn-primary" onclick="saveDailyActual('2026-12-08', 'actual_in_2')">
+                Save &amp; Train
+              </button>
+            </div>
+          </div>
+        
+          <div class="pending-card needs-input">
+            <div class="flex items-start justify-between gap-2 mb-2.5">
+              <div>
+                <div class="font-bold text-sm">Mon, 7 Dec 2026</div>
+                <div class="text-xs text-slate-400 mt-0.5">
+                  Model expected: <strong class="text-slate-100">4.72 kWh</strong>
+                </div>
+              </div>
+              <div class="text-right"><span class="badge">Needs Actual PV</span></div>
+            </div>
+            <div class="bg-[#131c31] border border-[#273554] rounded-xl px-3 py-2 text-xs text-slate-400 mb-3 flex items-center justify-between flex-wrap gap-1.5">
+              <span>☁️ <strong class="text-slate-200">Overcast</strong></span>
+              <span>Cloud: 99% · Max 8°C</span>
+            </div>
+            <div class="flex items-stretch gap-2">
+              <input type="number" step="0.01" min="0" max="80" inputmode="decimal" class="kwh-input" id="actual_in_3" value="" placeholder="Hanchu PV kWh (e.g. 1.45)">
+              <button class="btn-primary" onclick="saveDailyActual('2026-12-07', 'actual_in_3')">
+                Save &amp; Train
+              </button>
+            </div>
+          </div>
+        
+          <div class="pending-card needs-input">
+            <div class="flex items-start justify-between gap-2 mb-2.5">
+              <div>
+                <div class="font-bold text-sm">Sun, 6 Dec 2026</div>
+                <div class="text-xs text-slate-400 mt-0.5">
+                  Model expected: <strong class="text-slate-100">2.15 kWh</strong>
+                </div>
+              </div>
+              <div class="text-right"><span class="badge">Needs Actual PV</span></div>
+            </div>
+            <div class="bg-[#131c31] border border-[#273554] rounded-xl px-3 py-2 text-xs text-slate-400 mb-3 flex items-center justify-between flex-wrap gap-1.5">
+              <span>🌧️ <strong class="text-slate-200">Rain / Showers</strong></span>
+              <span>Cloud: 100% · Max 10°C</span>
+            </div>
+            <div class="flex items-stretch gap-2">
+              <input type="number" step="0.01" min="0" max="80" inputmode="decimal" class="kwh-input" id="actual_in_4" value="" placeholder="Hanchu PV kWh (e.g. 1.45)">
+              <button class="btn-primary" onclick="saveDailyActual('2026-12-06', 'actual_in_4')">
+                Save &amp; Train
+              </button>
+            </div>
+          </div>
+        
+          <div class="pending-card needs-input">
+            <div class="flex items-start justify-between gap-2 mb-2.5">
+              <div>
+                <div class="font-bold text-sm">Sat, 5 Dec 2026</div>
+                <div class="text-xs text-slate-400 mt-0.5">
+                  Model expected: <strong class="text-slate-100">5.61 kWh</strong>
+                </div>
+              </div>
+              <div class="text-right"><span class="badge">Needs Actual PV</span></div>
+            </div>
+            <div class="bg-[#131c31] border border-[#273554] rounded-xl px-3 py-2 text-xs text-slate-400 mb-3 flex items-center justify-between flex-wrap gap-1.5">
+              <span>🌫️ <strong class="text-slate-200">Fog / Mist</strong></span>
+              <span>Cloud: 65% · Max 10°C</span>
+            </div>
+            <div class="flex items-stretch gap-2">
+              <input type="number" step="0.01" min="0" max="80" inputmode="decimal" class="kwh-input" id="actual_in_5" value="" placeholder="Hanchu PV kWh (e.g. 1.45)">
+              <button class="btn-primary" onclick="saveDailyActual('2026-12-05', 'actual_in_5')">
+                Save &amp; Train
+              </button>
+            </div>
+          </div>
+        
+          <div class="pending-card needs-input">
+            <div class="flex items-start justify-between gap-2 mb-2.5">
+              <div>
+                <div class="font-bold text-sm">Fri, 4 Dec 2026</div>
+                <div class="text-xs text-slate-400 mt-0.5">
+                  Model expected: <strong class="text-slate-100">2.97 kWh</strong>
+                </div>
+              </div>
+              <div class="text-right"><span class="badge">Needs Actual PV</span></div>
+            </div>
+            <div class="bg-[#131c31] border border-[#273554] rounded-xl px-3 py-2 text-xs text-slate-400 mb-3 flex items-center justify-between flex-wrap gap-1.5">
+              <span>🌫️ <strong class="text-slate-200">Fog / Mist</strong></span>
+              <span>Cloud: 94% · Max 10°C</span>
+            </div>
+            <div class="flex items-stretch gap-2">
+              <input type="number" step="0.01" min="0" max="80" inputmode="decimal" class="kwh-input" id="actual_in_6" value="" placeholder="Hanchu PV kWh (e.g. 1.45)">
+              <button class="btn-primary" onclick="saveDailyActual('2026-12-04', 'actual_in_6')">
+                Save &amp; Train
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
-
 
       <div class="card">
         <div class="flex items-center justify-between gap-2 mb-3">
@@ -507,16 +1037,15 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
           <div>
             <label for="customDateInput" class="block text-xs text-slate-400 font-semibold mb-1">Date (4 Dec 2026+)</label>
-            <input type="date" id="customDateInput" min="2026-12-04" />
+            <input type="date" id="customDateInput" min="2026-12-04" max="2026-12-11">
           </div>
           <div>
             <label for="customKwhInput" class="block text-xs text-slate-400 font-semibold mb-1">Actual PV Output (kWh)</label>
-            <input type="number" step="0.01" min="0" max="80" inputmode="decimal" id="customKwhInput" class="kwh-input w-full" style="padding:9px 12px;font-size:15px;" placeholder="e.g. 2.45" />
+            <input type="number" step="0.01" min="0" max="80" inputmode="decimal" id="customKwhInput" class="kwh-input w-full" style="padding:9px 12px;font-size:15px;" placeholder="e.g. 2.45">
           </div>
         </div>
         <button class="btn-primary w-full" onclick="saveCustomDateEntry()">Fetch Weather &amp; Save Reading</button>
       </div>
-
 
       <div class="card">
         <div class="flex items-center justify-between gap-2 mb-3">
@@ -542,12 +1071,11 @@
         <label for="learningSpeedSelect" class="block text-xs text-slate-400 font-semibold mb-1.5">Learning Speed</label>
         <select id="learningSpeedSelect" onchange="updateLearningSpeed()">
           <option value="0.35">Gentle (Smooths out odd days)</option>
-          <option value="0.65" selected>Balanced (Recommended)</option>
+          <option value="0.65" selected="">Balanced (Recommended)</option>
           <option value="0.90">Fast (Adapts quickly to recent days)</option>
         </select>
       </div>
     </section>
-
 
     <!-- =====================================================================
          TAB 3: PV HISTORY & BACKUP
@@ -566,7 +1094,7 @@
           </div>
           <div class="stat-box">
             <div class="text-[11px] text-slate-400 mb-1">Daily Average</div>
-            <div class="text-lg sm:text-xl font-extrabold" id="histAvgKwh">0.0 <span class="text-xs font-semibold text-slate-400">kWh</span></div>
+            <div class="text-lg sm:text-xl font-extrabold" id="histAvgKwh">0.00 <span class="text-xs font-semibold text-slate-400">kWh</span></div>
             <div class="text-[11px] text-slate-400 mt-0.5">Recorded days</div>
           </div>
           <div class="stat-box">
@@ -575,26 +1103,35 @@
             <div class="text-[11px] text-slate-400 mt-0.5" id="histBestDate">--</div>
           </div>
         </div>
-        <div class="w-full overflow-hidden mt-2" id="historyChartWrap"></div>
+        <div class="w-full overflow-hidden mt-2" id="historyChartWrap">
+          <div class="text-xs text-slate-400 pt-3 pb-1">
+            Log your first day in the <strong>Log &amp; Train</strong> tab to see your Actual vs. Predicted comparison chart here.
+          </div>
+        </div>
       </div>
-
 
       <div class="card">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h2 class="text-sm sm:text-base font-bold m-0">Monthly Progress vs MCS Target</h2>
         </div>
-        <div id="monthlyProgressList"></div>
+        <div id="monthlyProgressList">
+          <div class="mb-3 last:mb-0">
+            <div class="flex justify-between text-xs sm:text-sm">
+              <strong>Dec 2026 (0d logged)</strong>
+              <span><strong>0.0</strong> / 75 kWh MCS (0%)</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:0%;"></div></div>
+          </div>
+        </div>
       </div>
-
 
       <div class="card">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h2 class="text-sm sm:text-base font-bold m-0">Daily Solar Log</h2>
           <span class="text-[11px] text-slate-400">Newest first</span>
         </div>
-        <div id="historyLogList"></div>
+        <div id="historyLogList"><div class="text-xs text-slate-400">No solar readings logged yet.</div></div>
       </div>
-
 
       <div class="card">
         <div class="flex items-center justify-between gap-2 mb-2">
@@ -608,11 +1145,10 @@
           <button class="btn-secondary w-full" onclick="exportBackup()">⬇ Backup Data</button>
           <button class="btn-secondary w-full" onclick="document.getElementById('importFileInput').click()">⬆ Restore File</button>
         </div>
-        <input type="file" id="importFileInput" accept=".json" class="hidden" onchange="importBackup(event)" />
+        <input type="file" id="importFileInput" accept=".json" class="hidden" onchange="importBackup(event)">
       </div>
     </section>
   </main>
-
 
   <!-- Fixed Bottom Navigation Bar -->
   <nav class="bottom-nav" aria-label="Primary Navigation">
@@ -623,7 +1159,7 @@
     <button class="nav-btn" data-tab="log" onclick="switchTab('log')">
       <span class="text-lg leading-none" aria-hidden="true">📝</span>
       <span>Log &amp; Train</span>
-      <span class="nav-dot" id="pendingBadge" style="display:none;">0</span>
+      <span class="nav-dot" id="pendingBadge" style="display: flex;">7</span>
     </button>
     <button class="nav-btn" data-tab="history" onclick="switchTab('history')">
       <span class="text-lg leading-none" aria-hidden="true">📊</span>
@@ -631,12 +1167,1118 @@
     </button>
   </nav>
 
-
   <!-- Clean HTML Copy / Save Modal -->
-  <div id="saveModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+  <div id="saveModal" class="fixed inset-0 z-50 items-center justify-center bg-black/80 p-4 backdrop-blur-sm flex">
     <div class="w-full max-w-md rounded-2xl border border-[#273554] bg-[#131c31] p-5 shadow-2xl">
       <div class="flex items-center justify-between gap-2 mb-2">
         <h3 class="text-base font-bold text-slate-100 m-0">Save Clean HTML File</h3>
         <button onclick="closeSaveModal()" class="rounded-lg bg-[#1b2640] px-2.5 py-1 text-xs font-bold text-slate-300 border border-[#273554]">✕</button>
       </div>
-      <p class="text-xs text-slate-300 m
+      <p class="text-xs text-slate-300 mb-3 leading-relaxed">
+        Tap <strong>Copy Clean HTML Code</strong> below (guaranteed to start cleanly with <code class="text-amber-400">&lt;!DOCTYPE html&gt;</code>) or download <code>index.html</code> directly.
+      </p>
+      <textarea id="copyCodeArea" readonly="" class="w-full h-24 rounded-xl bg-[#0b1120] border border-[#273554] p-2.5 text-[11px] font-mono text-slate-400 mb-3 focus:outline-none"></textarea>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="copyCleanHtmlToClipboard()" class="btn-primary w-full">📋 Copy Clean HTML Code</button>
+        <button onclick="downloadCleanHtmlFile()" class="btn-secondary w-full">⬇ Download index.html</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-blocking Toast Message Box -->
+  <div class="toast" id="toast" role="status" aria-live="polite">Saved!</div>
+
+  <script>
+    // =========================================================================
+    // 1. EXACT SYSTEM CONFIGURATION — BILSTHORPE, NG22 8GG (NEWPOWER MCS SPEC)
+    // =========================================================================
+    const SYSTEM = {
+      locationName: "Bilsthorpe, NG22 8GG",
+      lat: 53.135,
+      lon: -1.031,
+      timezone: "Europe/London",
+      installDate: "2026-12-04",
+      eastKwp: 6.48,       // 12 x 540W AIKO panels
+      eastAzimuth: 81,     // Degrees clockwise from North
+      westKwp: 3.24,       // 6 x 540W AIKO panels
+      westAzimuth: 261,    // Degrees clockwise from North
+      tilt: 32,            // Degrees roof pitch
+      shadeFactor: 0.95,   // 5.0% shading loss
+      inverterMaxKw: 7.0,  // Hanchu HESS-HY-S-7K AC output limit
+      inverterEff: 0.976,
+      tempCoeff: -0.0026,  // -0.26%/°C temperature coefficient
+      mcsMonthlyKwh: [97, 178, 423, 743, 997, 1064, 1053, 864, 582, 323, 119, 75], // 6,518 kWh/yr
+      mcsAnnualKwh: 6518
+    };
+
+    const STORAGE_KEY = "bilsthorpe_pv_app_v1";
+
+    let appState = {
+      logs: {},
+      weatherCache: {},
+      learningWeight: 0.65,
+      lastSync: null
+    };
+
+    let selectedForecastDate = null;
+    let lastWeatherDiag = "Initializing weather sync...";
+
+    // =========================================================================
+    // 2. DATE HELPERS (EUROPE/LONDON TIMEZONE SAFE)
+    // =========================================================================
+    function getTodayStr() {
+      try {
+        const now = new Date();
+        const parts = new Intl.DateTimeFormat("en-CA", {
+          timeZone: SYSTEM.timezone,
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).formatToParts(now);
+        const map = {};
+        parts.forEach(p => (map[p.type] = p.value));
+        if (map.year && map.month && map.day) {
+          return `${map.year}-${map.month}-${map.day}`;
+        }
+      } catch (e) {
+        // Fallback below
+      }
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function addDays(dateStr, days) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + days));
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function formatNiceDate(dateStr, includeYear = false) {
+      const today = getTodayStr();
+      const yesterday = addDays(today, -1);
+      const tomorrow = addDays(today, 1);
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      const opts = { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" };
+      if (includeYear) opts.year = "numeric";
+      const base = dt.toLocaleDateString("en-GB", opts);
+      if (dateStr === today) return `Today · ${base}`;
+      if (dateStr === yesterday) return `Yesterday · ${base}`;
+      if (dateStr === tomorrow) return `Tomorrow · ${base}`;
+      return base;
+    }
+
+    function getDayOfYear(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const start = Date.UTC(y, 0, 0);
+      const curr = Date.UTC(y, m - 1, d);
+      return Math.floor((curr - start) / 86400000);
+    }
+
+    // =========================================================================
+    // 3. SOLAR GEOMETRY & TILTED EAST/WEST ROOF PHYSICS ENGINE
+    // =========================================================================
+    function toRad(deg) { return (deg * Math.PI) / 180; }
+    function toDeg(rad) { return (rad * 180) / Math.PI; }
+
+    function getMcsDailyBaseline(dateStr) {
+      const doy = getDayOfYear(dateStr);
+      const mIdx = Number(dateStr.slice(5, 7)) - 1;
+      const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mIdx];
+      const monthDailyAvg = SYSTEM.mcsMonthlyKwh[mIdx] / daysInMonth;
+      const harmonic = 18.2 - 15.8 * Math.cos((2 * Math.PI * (doy - 172)) / 365);
+      return Math.max(0.5, 0.7 * monthDailyAvg + 0.3 * harmonic);
+    }
+
+    // Estimates DNI/DHI from GHI + cloud cover if fallback endpoint omits direct/diffuse breakdown
+    function resolveIrradianceComponents(rec) {
+      const ghi = Math.max(0, rec.ghi || 0);
+      if (typeof rec.dni === "number" && typeof rec.dhi === "number" && (rec.dni > 0 || rec.dhi > 0)) {
+        return { ghi, dni: Math.max(0, rec.dni), dhi: Math.max(0, rec.dhi) };
+      }
+      const cloudFrac = Math.max(0, Math.min(1, (rec.cloud ?? 75) / 100));
+      const diffuseShare = 0.25 + 0.72 * Math.pow(cloudFrac, 1.3);
+      const dhi = ghi * diffuseShare;
+      const dni = Math.max(0, (ghi - dhi) * 1.35);
+      return { ghi, dni, dhi };
+    }
+
+    function simulateDayFromHourlyWeather(dateStr, hourlyData) {
+      const doy = getDayOfYear(dateStr);
+      const latRad = toRad(SYSTEM.lat);
+      const tiltRad = toRad(SYSTEM.tilt);
+      const eastAzRad = toRad(SYSTEM.eastAzimuth);
+      const westAzRad = toRad(SYSTEM.westAzimuth);
+
+      const decl = toRad(23.44) * Math.sin(toRad((360 / 365) * (doy - 81)));
+      const B = toRad((360 / 365) * (doy - 81));
+      const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+
+      let totalEastKwh = 0;
+      let totalWestKwh = 0;
+      let totalAcKwh = 0;
+      const hourlyKw = [];
+
+      for (let h = 0; h < 24; h++) {
+        const rec = hourlyData[h] || { ghi: 0, dni: 0, dhi: 0, cloud: 80, temp: 7 };
+        const { ghi, dni, dhi } = resolveIrradianceComponents(rec);
+
+        const solarTime = h + 0.5 + (4 * SYSTEM.lon + eot) / 60;
+        const hourAngle = toRad(15 * (solarTime - 12));
+
+        const sinElev = Math.sin(latRad) * Math.sin(decl) + Math.cos(latRad) * Math.cos(decl) * Math.cos(hourAngle);
+        const elev = Math.asin(Math.max(-1, Math.min(1, sinElev)));
+
+        if (elev <= 0.01 || ghi <= 1) {
+          hourlyKw.push(0);
+          continue;
+        }
+
+        const cosAz = (Math.sin(decl) - Math.sin(elev) * Math.sin(latRad)) / (Math.cos(elev) * Math.cos(latRad));
+        let sunAz = Math.acos(Math.max(-1, Math.min(1, cosAz)));
+        if (hourAngle > 0) sunAz = 2 * Math.PI - sunAz;
+
+        const cosIncEast = Math.sin(elev) * Math.cos(tiltRad) + Math.cos(elev) * Math.sin(tiltRad) * Math.cos(sunAz - eastAzRad);
+        const cosIncWest = Math.sin(elev) * Math.cos(tiltRad) + Math.cos(elev) * Math.sin(tiltRad) * Math.cos(sunAz - westAzRad);
+
+        const diffuseFactor = (1 + Math.cos(tiltRad)) / 2;
+        const albedoFactor = 0.20 * ((1 - Math.cos(tiltRad)) / 2);
+
+        const elevDeg = toDeg(elev);
+        const horizonFactor = elevDeg < 12 ? 0.72 + 0.28 * (elevDeg / 12) : 1.0;
+
+        const poaEast = (Math.max(0, dni * cosIncEast) + dhi * diffuseFactor + ghi * albedoFactor) * horizonFactor;
+        const poaWest = (Math.max(0, dni * cosIncWest) + dhi * diffuseFactor + ghi * albedoFactor) * horizonFactor;
+
+        const tempAir = rec.temp ?? 10;
+        const tCellEast = tempAir + (poaEast / 800) * 25;
+        const tCellWest = tempAir + (poaWest / 800) * 25;
+        const effEast = 1 + SYSTEM.tempCoeff * Math.max(0, tCellEast - 25);
+        const effWest = 1 + SYSTEM.tempCoeff * Math.max(0, tCellWest - 25);
+
+        const dcEast = SYSTEM.eastKwp * (poaEast / 1000) * effEast * SYSTEM.shadeFactor;
+        const dcWest = SYSTEM.westKwp * (poaWest / 1000) * effWest * SYSTEM.shadeFactor;
+
+        const rawAc = (dcEast + dcWest) * SYSTEM.inverterEff;
+        const clippedAc = Math.min(SYSTEM.inverterMaxKw, rawAc);
+
+        const ratio = rawAc > 0 ? clippedAc / rawAc : 1;
+        totalEastKwh += dcEast * SYSTEM.inverterEff * ratio;
+        totalWestKwh += dcWest * SYSTEM.inverterEff * ratio;
+        totalAcKwh += clippedAc;
+        hourlyKw.push(clippedAc);
+      }
+
+      return {
+        totalKwh: totalAcKwh,
+        eastKwh: totalEastKwh,
+        westKwh: totalWestKwh,
+        hourlyKw
+      };
+    }
+
+    // =========================================================================
+    // 4. SELF-LEARNING CALIBRATION ENGINE
+    // =========================================================================
+    function getCalibrationMetrics() {
+      const entries = Object.values(appState.logs)
+        .filter(e => typeof e.actualKwh === "number" && e.actualKwh >= 0 && e.physBaseKwh > 0.05)
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      if (entries.length === 0) {
+        return {
+          kGlobal: 1.0,
+          ewBalance: 1.0,
+          mae: null,
+          count: 0,
+          monthlyK: {}
+        };
+      }
+
+      const alpha = appState.learningWeight || 0.65;
+      const latestDate = entries[entries.length - 1].date;
+      const latestMs = Date.parse(latestDate);
+
+      let weightedActual = 0;
+      let weightedPred = 0;
+      let absErrorSum = 0;
+
+      let eastWeightedRatioSum = 0;
+      let eastWeightTotal = 0;
+      let westWeightedRatioSum = 0;
+      let westWeightTotal = 0;
+
+      const monthBuckets = {};
+
+      entries.forEach(entry => {
+        const ageDays = Math.max(0, (latestMs - Date.parse(entry.date)) / 86400000);
+        const halfLife = alpha >= 0.85 ? 20 : alpha >= 0.6 ? 45 : 90;
+        const recencyWeight = Math.pow(0.5, ageDays / halfLife);
+        const energyWeight = Math.max(0.35, Math.sqrt(entry.physBaseKwh));
+        const w = recencyWeight * energyWeight;
+
+        weightedActual += entry.actualKwh * w;
+        weightedPred += entry.physBaseKwh * w;
+        absErrorSum += Math.abs(entry.actualKwh - entry.physBaseKwh);
+
+        const m = entry.date.slice(5, 7);
+        if (!monthBuckets[m]) monthBuckets[m] = { act: 0, pred: 0, n: 0 };
+        monthBuckets[m].act += entry.actualKwh;
+        monthBuckets[m].pred += entry.physBaseKwh;
+        monthBuckets[m].n += 1;
+
+        const ratio = Math.max(0.4, Math.min(1.8, entry.actualKwh / entry.physBaseKwh));
+        const eastShare = entry.eastPhysKwh ? entry.eastPhysKwh / entry.physBaseKwh : 0.66;
+        if (eastShare > 0.68) {
+          eastWeightedRatioSum += ratio * w;
+          eastWeightTotal += w;
+        } else if (eastShare < 0.62) {
+          westWeightedRatioSum += ratio * w;
+          westWeightTotal += w;
+        }
+      });
+
+      const rawK = weightedPred > 0 ? weightedActual / weightedPred : 1.0;
+      const confidence = Math.min(1, entries.length / (alpha >= 0.85 ? 2.5 : 4.5));
+      const kGlobal = Math.max(0.55, Math.min(1.55, 1.0 + (rawK - 1.0) * confidence));
+
+      const monthlyK = {};
+      Object.keys(monthBuckets).forEach(m => {
+        const b = monthBuckets[m];
+        const mRaw = b.pred > 0 ? b.act / b.pred : kGlobal;
+        const mConf = Math.min(0.75, b.n / 8);
+        monthlyK[m] = Math.max(0.55, Math.min(1.55, kGlobal * (1 - mConf) + mRaw * mConf));
+      });
+
+      let ewBalance = 1.0;
+      if (eastWeightTotal > 0 && westWeightTotal > 0) {
+        const eK = eastWeightedRatioSum / eastWeightTotal;
+        const wK = westWeightedRatioSum / westWeightTotal;
+        ewBalance = Math.max(0.75, Math.min(1.25, eK / wK));
+      }
+
+      return {
+        kGlobal,
+        ewBalance,
+        mae: absErrorSum / entries.length,
+        count: entries.length,
+        monthlyK
+      };
+    }
+
+    function predictForDate(dateStr) {
+      const cal = getCalibrationMetrics();
+      const wx = appState.weatherCache[dateStr];
+      const monthKey = dateStr.slice(5, 7);
+      const kMonth = cal.monthlyK[monthKey] ?? cal.kGlobal;
+
+      if (wx && wx.hourly && wx.hourly.length === 24) {
+        const sim = simulateDayFromHourlyWeather(dateStr, wx.hourly);
+        const eastShare = sim.totalKwh > 0 ? sim.eastKwh / sim.totalKwh : 0.66;
+        const ewTilt = 1 + (eastShare - 0.65) * (cal.ewBalance - 1) * 0.5;
+        const calibratedKwh = sim.totalKwh * kMonth * ewTilt;
+        const spread = Math.max(0.25, calibratedKwh * (cal.count >= 5 ? 0.14 : 0.22));
+        return {
+          date: dateStr,
+          physBaseKwh: sim.totalKwh,
+          eastPhysKwh: sim.eastKwh,
+          westPhysKwh: sim.westKwh,
+          calibratedKwh,
+          lowKwh: Math.max(0, calibratedKwh - spread),
+          highKwh: calibratedKwh + spread,
+          hourlyKw: sim.hourlyKw.map(kw => kw * kMonth * ewTilt),
+          hasLiveWx: true,
+          wx
+        };
+      } else {
+        const base = getMcsDailyBaseline(dateStr);
+        const calibratedKwh = base * kMonth;
+        const spread = Math.max(0.4, calibratedKwh * 0.35);
+        return {
+          date: dateStr,
+          physBaseKwh: base,
+          eastPhysKwh: base * 0.65,
+          westPhysKwh: base * 0.35,
+          calibratedKwh,
+          lowKwh: Math.max(0, calibratedKwh - spread),
+          highKwh: calibratedKwh + spread,
+          hourlyKw: Array(24).fill(0).map((_, h) => (h >= 9 && h <= 15 ? calibratedKwh / 6 : 0)),
+          hasLiveWx: false,
+          wx: null
+        };
+      }
+    }
+
+    // =========================================================================
+    // 5. BULLETPROOF WEATHER FETCHER (NO AbortSignal.timeout + XHR FALLBACK)
+    // =========================================================================
+    function weatherCodeToInfo(code) {
+      if (code === 0) return { icon: "☀️", label: "Clear Sky" };
+      if (code === 1) return { icon: "🌤️", label: "Mainly Clear" };
+      if (code === 2) return { icon: "⛅", label: "Partly Cloudy" };
+      if (code === 3) return { icon: "☁️", label: "Overcast" };
+      if (code === 45 || code === 48) return { icon: "🌫️", label: "Fog / Mist" };
+      if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return { icon: "🌧️", label: "Rain / Showers" };
+      if ([71, 73, 75, 77, 85, 86].includes(code)) return { icon: "❄️", label: "Snow / Sleet" };
+      if ([95, 96, 99].includes(code)) return { icon: "⛈️", label: "Thunderstorm" };
+      return { icon: "🌥️", label: "Cloudy" };
+    }
+
+    function safeJsonRequest(url, timeoutMs = 6000) {
+      return new Promise((resolve, reject) => {
+        let finished = false;
+        let controller = null;
+        try {
+          if (typeof AbortController !== "undefined") {
+            controller = new AbortController();
+          }
+        } catch (e) {
+          controller = null;
+        }
+
+        const timer = setTimeout(() => {
+          if (!finished) {
+            finished = true;
+            try { if (controller) controller.abort(); } catch (e) {}
+            reject(new Error("Timeout after " + timeoutMs + "ms"));
+          }
+        }, timeoutMs);
+
+        const tryXhr = () => {
+          try {
+            const xhr = new XMLHttpRequest();
+            xhr.open("GET", url, true);
+            xhr.timeout = timeoutMs;
+            xhr.onload = function () {
+              if (finished) return;
+              finished = true;
+              clearTimeout(timer);
+              if (xhr.status >= 200 && xhr.status < 300) {
+                try {
+                  resolve(JSON.parse(xhr.responseText));
+                } catch (err) {
+                  reject(new Error("Invalid JSON from weather server"));
+                }
+              } else {
+                reject(new Error("HTTP status " + xhr.status));
+              }
+            };
+            xhr.onerror = function () {
+              if (!finished) {
+                finished = true;
+                clearTimeout(timer);
+                reject(new Error("Network blocked or offline"));
+              }
+            };
+            xhr.ontimeout = function () {
+              if (!finished) {
+                finished = true;
+                clearTimeout(timer);
+                reject(new Error("XHR timeout"));
+              }
+            };
+            xhr.send();
+          } catch (err) {
+            if (!finished) {
+              finished = true;
+              clearTimeout(timer);
+              reject(err);
+            }
+          }
+        };
+
+        if (typeof fetch === "function") {
+          const opts = { cache: "no-store" };
+          if (controller) opts.signal = controller.signal;
+          fetch(url, opts)
+            .then(res => {
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              return res.json();
+            })
+            .then(data => {
+              if (!finished) {
+                finished = true;
+                clearTimeout(timer);
+                resolve(data);
+              }
+            })
+            .catch(() => {
+              if (!finished) tryXhr();
+            });
+        } else {
+          tryXhr();
+        }
+      });
+    }
+
+    function parseOpenMeteoResponse(data) {
+      if (!data || !data.hourly || !data.daily) return;
+      const hTimes = data.hourly.time || [];
+      const dTimes = data.daily.time || [];
+
+      const hourlyByDate = {};
+      for (let i = 0; i < hTimes.length; i++) {
+        const dateStr = hTimes[i].slice(0, 10);
+        const hour = Number(hTimes[i].slice(11, 13));
+        if (!hourlyByDate[dateStr]) hourlyByDate[dateStr] = [];
+        hourlyByDate[dateStr][hour] = {
+          ghi: data.hourly.shortwave_radiation?.[i] ?? 0,
+          dni: data.hourly.direct_normal_irradiance?.[i] ?? null,
+          dhi: data.hourly.diffuse_radiation?.[i] ?? null,
+          cloud: data.hourly.cloud_cover?.[i] ?? 75,
+          temp: data.hourly.temperature_2m?.[i] ?? 8
+        };
+      }
+
+      for (let d = 0; d < dTimes.length; d++) {
+        const dateStr = dTimes[d];
+        const hrs = hourlyByDate[dateStr] || [];
+        const daylightHrs = hrs.filter((_, idx) => idx >= 8 && idx <= 16);
+        const cloudAvg = daylightHrs.length
+          ? Math.round(daylightHrs.reduce((s, x) => s + (x?.cloud ?? 70), 0) / daylightHrs.length)
+          : 70;
+
+        appState.weatherCache[dateStr] = {
+          date: dateStr,
+          weatherCode: data.daily.weather_code?.[d] ?? 3,
+          tMax: data.daily.temperature_2m_max?.[d] ?? null,
+          tMin: data.daily.temperature_2m_min?.[d] ?? null,
+          sunshineHrs: data.daily.sunshine_duration?.[d] != null
+            ? +(data.daily.sunshine_duration[d] / 3600).toFixed(1)
+            : null,
+          ghiSum: data.daily.shortwave_radiation_sum?.[d] ?? null,
+          cloudAvg,
+          hourly: hrs
+        };
+      }
+    }
+
+    async function syncWeather(manual = false) {
+      const dot = document.getElementById("wxDot");
+      const statusText = document.getElementById("wxStatusText");
+      const icon = document.getElementById("syncIcon");
+
+      dot.className = "dot warn";
+      statusText.textContent = "Syncing Bilsthorpe weather...";
+      icon.textContent = "⏳";
+
+      const primaryUrl =
+        "https://api.open-meteo.com/v1/forecast?latitude=53.135&longitude=-1.031" +
+        "&hourly=shortwave_radiation,direct_normal_irradiance,diffuse_radiation,cloud_cover,temperature_2m" +
+        "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunshine_duration,shortwave_radiation_sum" +
+        "&timezone=Europe%2FLondon&past_days=14&forecast_days=8";
+
+      const fallbackUrl =
+        "https://api.open-meteo.com/v1/forecast?latitude=53.135&longitude=-1.031" +
+        "&hourly=shortwave_radiation,cloud_cover,temperature_2m" +
+        "&daily=weather_code,temperature_2m_max,temperature_2m_min" +
+        "&timezone=Europe%2FLondon&forecast_days=7";
+
+      try {
+        let json;
+        try {
+          json = await safeJsonRequest(primaryUrl, 6000);
+          lastWeatherDiag = "Connected to Open-Meteo primary solar irradiance feed.";
+        } catch (primaryErr) {
+          json = await safeJsonRequest(fallbackUrl, 6000);
+          lastWeatherDiag = "Connected via Open-Meteo standard forecast feed.";
+        }
+
+        parseOpenMeteoResponse(json);
+        appState.lastSync = new Date().toISOString();
+        saveState();
+
+        dot.className = "dot";
+        const timeStr = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+        statusText.textContent = `Live Bilsthorpe weather · ${timeStr}`;
+        icon.textContent = "↻";
+
+        renderAll();
+        if (manual) showToast("Weather & forecast updated!");
+      } catch (err) {
+        dot.className = "dot err";
+        statusText.textContent = "Offline · MCS Baseline Active";
+        icon.textContent = "↻";
+        lastWeatherDiag = `Offline (${err?.message || "Network restricted"}). Using 6,518 kWh/yr MCS baseline.`;
+        renderAll();
+        if (manual) showToast("Offline — using MCS baseline");
+      }
+    }
+
+    async function fetchSpecificDateWeather(dateStr) {
+      if (appState.weatherCache[dateStr] && appState.weatherCache[dateStr].hourly?.length === 24) {
+        return appState.weatherCache[dateStr];
+      }
+      const today = getTodayStr();
+      const diffDays = Math.round((Date.parse(today) - Date.parse(dateStr)) / 86400000);
+
+      try {
+        let url;
+        if (diffDays <= 14 && diffDays >= -7) {
+          url =
+            "https://api.open-meteo.com/v1/forecast?latitude=53.135&longitude=-1.031" +
+            "&hourly=shortwave_radiation,direct_normal_irradiance,diffuse_radiation,cloud_cover,temperature_2m" +
+            "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunshine_duration,shortwave_radiation_sum" +
+            "&timezone=Europe%2FLondon&past_days=14&forecast_days=8";
+        } else {
+          url =
+            `https://archive-api.open-meteo.com/v1/archive?latitude=53.135&longitude=-1.031` +
+            `&start_date=${dateStr}&end_date=${dateStr}` +
+            `&hourly=shortwave_radiation,direct_normal_irradiance,diffuse_radiation,cloud_cover,temperature_2m` +
+            `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunshine_duration,shortwave_radiation_sum` +
+            `&timezone=Europe%2FLondon`;
+        }
+        const json = await safeJsonRequest(url, 6000);
+        parseOpenMeteoResponse(json);
+        saveState();
+        return appState.weatherCache[dateStr] || null;
+      } catch {
+        return null;
+      }
+    }
+
+    function showWeatherDiagnostics() {
+      showToast(lastWeatherDiag);
+    }
+
+    // =========================================================================
+    // 6. LOCALSTORAGE PERSISTENCE, CLEAN HTML COPY & BACKUP
+    // =========================================================================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = {
+            logs: parsed.logs || {},
+            weatherCache: parsed.weatherCache || {},
+            learningWeight: parsed.learningWeight || 0.65,
+            lastSync: parsed.lastSync || null
+          };
+        }
+      } catch (e) {
+        console.warn("Storage load failed:", e);
+      }
+      const sel = document.getElementById("learningSpeedSelect");
+      if (sel) sel.value = String(appState.learningWeight);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn("Storage save failed:", e);
+      }
+    }
+
+    function getCleanHtmlDocument() {
+      return "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+    }
+
+    function openSaveModal() {
+      const modalEl = document.getElementById("saveModal");
+      const area = document.getElementById("copyCodeArea");
+      if (area) area.value = getCleanHtmlDocument();
+      if (modalEl) {
+        modalEl.classList.remove("hidden");
+        modalEl.classList.add("flex");
+      }
+    }
+
+    function closeSaveModal() {
+      const modalEl = document.getElementById("saveModal");
+      if (modalEl) {
+        modalEl.classList.add("hidden");
+        modalEl.classList.remove("flex");
+      }
+    }
+
+    function copyCleanHtmlToClipboard() {
+      const area = document.getElementById("copyCodeArea");
+      if (!area) return;
+      area.value = getCleanHtmlDocument();
+      area.focus();
+      area.select();
+      area.setSelectionRange(0, area.value.length);
+      try {
+        const ok = document.execCommand("copy");
+        showToast(ok ? "Copied clean HTML code!" : "Tap text box & copy all");
+      } catch {
+        showToast("Tap text box & copy all");
+      }
+    }
+
+    function downloadCleanHtmlFile() {
+      try {
+        const cleanHtml = getCleanHtmlDocument();
+        const blob = new Blob([cleanHtml], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "index.html";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast("Downloading index.html...");
+      } catch {
+        showToast("Use Copy Clean HTML Code button");
+      }
+    }
+
+    function exportBackup() {
+      try {
+        const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `bilsthorpe_pv_backup_${getTodayStr()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("Backup file downloaded!");
+      } catch {
+        showToast("Could not download backup");
+      }
+    }
+
+    function importBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && typeof parsed.logs === "object") {
+            appState.logs = { ...appState.logs, ...parsed.logs };
+            if (parsed.weatherCache) {
+              appState.weatherCache = { ...appState.weatherCache, ...parsed.weatherCache };
+            }
+            saveState();
+            renderAll();
+            showToast("Backup restored successfully!");
+          } else {
+            showToast("Invalid backup file");
+          }
+        } catch {
+          showToast("Could not read backup file");
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    // =========================================================================
+    // 7. USER INTERACTIONS & NAVIGATION
+    // =========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(`tab-${tabName}`).classList.add("active");
+      document.querySelector(`.nav-btn[data-tab="${tabName}"]`).classList.add("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function saveDailyActual(dateStr, inputId) {
+      const input = document.getElementById(inputId);
+      const val = parseFloat(input.value);
+      if (isNaN(val) || val < 0 || val > 80) {
+        showToast("Enter a valid kWh value (0 – 80)");
+        return;
+      }
+
+      const pred = predictForDate(dateStr);
+      const wxInfo = pred.wx ? weatherCodeToInfo(pred.wx.weatherCode) : { icon: "🌥️", label: "MCS Baseline" };
+
+      appState.logs[dateStr] = {
+        date: dateStr,
+        actualKwh: +val.toFixed(2),
+        physBaseKwh: +pred.physBaseKwh.toFixed(2),
+        eastPhysKwh: +pred.eastPhysKwh.toFixed(2),
+        westPhysKwh: +pred.westPhysKwh.toFixed(2),
+        predictedAtLog: +pred.calibratedKwh.toFixed(2),
+        wxSummary: pred.wx
+          ? `${wxInfo.icon} ${wxInfo.label} (${pred.wx.cloudAvg}% cloud)`
+          : "MCS Baseline",
+        savedAt: new Date().toISOString()
+      };
+
+      saveState();
+      renderAll();
+      showToast(`Saved ${val.toFixed(2)} kWh & updated model!`);
+    }
+
+    async function saveCustomDateEntry() {
+      const dateStr = document.getElementById("customDateInput").value;
+      const val = parseFloat(document.getElementById("customKwhInput").value);
+      const today = getTodayStr();
+
+      if (!dateStr || dateStr < SYSTEM.installDate) {
+        showToast("Choose a date from 4 Dec 2026 onward");
+        return;
+      }
+      if (dateStr > today) {
+        showToast("Cannot log a future date yet");
+        return;
+      }
+      if (isNaN(val) || val < 0 || val > 80) {
+        showToast("Enter a valid kWh value");
+        return;
+      }
+
+      showToast("Checking weather for " + dateStr + "...");
+      await fetchSpecificDateWeather(dateStr);
+      saveDailyActual(dateStr, "customKwhInput");
+      document.getElementById("customKwhInput").value = "";
+    }
+
+    function updateLearningSpeed() {
+      appState.learningWeight = parseFloat(document.getElementById("learningSpeedSelect").value) || 0.65;
+      saveState();
+      renderAll();
+      showToast("Learning speed updated");
+    }
+
+    function toggleForecastDay(dateStr) {
+      selectedForecastDate = selectedForecastDate === dateStr ? null : dateStr;
+      renderForecastTab();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    // =========================================================================
+    // 8. RENDERING (SVG CHARTS & MOBILE CARDS)
+    // =========================================================================
+    function renderForecastTab() {
+      const today = getTodayStr();
+      const days = [];
+      for (let i = 0; i <= 7; i++) {
+        days.push(predictForDate(addDays(today, i)));
+      }
+
+      const todayPred = days[0];
+      const next7 = days.slice(1, 8);
+      const weekTotal = next7.reduce((s, d) => s + d.calibratedKwh, 0);
+      const bestDay = next7.reduce((best, d) => (d.calibratedKwh > best.calibratedKwh ? d : best), next7[0]);
+
+      document.getElementById("todayPredVal").innerHTML = `${todayPred.calibratedKwh.toFixed(1)} <span class="text-xs font-semibold text-slate-400">kWh</span>`;
+      const todayWx = todayPred.wx ? weatherCodeToInfo(todayPred.wx.weatherCode) : { icon: "⛅", label: "MCS Baseline" };
+      document.getElementById("todayWxSub").textContent = `${todayWx.icon} ${todayWx.label}`;
+
+      document.getElementById("weekPredVal").innerHTML = `${weekTotal.toFixed(1)} <span class="text-xs font-semibold text-slate-400">kWh</span>`;
+      document.getElementById("weekAvgSub").textContent = `${(weekTotal / 7).toFixed(1)} kWh/day avg`;
+
+      document.getElementById("bestDayVal").innerHTML = `${bestDay.calibratedKwh.toFixed(1)} <span class="text-xs font-semibold text-slate-400">kWh</span>`;
+      document.getElementById("bestDaySub").textContent = formatNiceDate(bestDay.date).split(" · ").pop();
+
+      const maxVal = Math.max(4, ...days.map(d => d.highKwh * 1.15));
+      const w = 560;
+      const h = 160;
+      const padL = 28;
+      const padB = 26;
+      const padT = 20;
+      const chartH = h - padB - padT;
+      const slotW = (w - padL) / days.length;
+
+      let barsSvg = "";
+      days.forEach((d, idx) => {
+        const xCenter = padL + slotW * idx + slotW / 2;
+        const barW = Math.min(34, slotW * 0.54);
+        const barH = Math.max(3, (d.calibratedKwh / maxVal) * chartH);
+        const yTop = padT + chartH - barH;
+        const yHigh = padT + chartH - (d.highKwh / maxVal) * chartH;
+        const yLow = padT + chartH - (d.lowKwh / maxVal) * chartH;
+
+        const dt = new Date(Date.UTC(...d.date.split("-").map((v, i) => (i === 1 ? Number(v) - 1 : Number(v)))));
+        const shortDay = idx === 0 ? "Now" : dt.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
+        const fill = idx === 0 ? "#38bdf8" : "#f59e0b";
+
+        barsSvg += `
+          <line x1="${xCenter}" y1="${yHigh}" x2="${xCenter}" y2="${yLow}" stroke="#64748b" stroke-width="2" stroke-linecap="round" />
+          <line x1="${xCenter - 4}" y1="${yHigh}" x2="${xCenter + 4}" y2="${yHigh}" stroke="#64748b" stroke-width="1.5" />
+          <line x1="${xCenter - 4}" y1="${yLow}" x2="${xCenter + 4}" y2="${yLow}" stroke="#64748b" stroke-width="1.5" />
+          <rect x="${xCenter - barW / 2}" y="${yTop}" width="${barW}" height="${barH}" rx="6" fill="${fill}" opacity="0.92" />
+          <text x="${xCenter}" y="${Math.min(yTop, yHigh) - 5}" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">${d.calibratedKwh.toFixed(1)}</text>
+          <text x="${xCenter}" y="${h - 6}" text-anchor="middle" fill="#94a3b8" font-size="11">${shortDay}</text>
+        `;
+      });
+
+      document.getElementById("forecastChartWrap").innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block;">
+          <line x1="${padL}" y1="${padT + chartH}" x2="${w - 6}" y2="${padT + chartH}" stroke="#273554" stroke-width="1" />
+          <text x="2" y="${padT + 8}" fill="#64748b" font-size="10">${Math.round(maxVal)}</text>
+          <text x="2" y="${padT + chartH}" fill="#64748b" font-size="10">0</text>
+          ${barsSvg}
+        </svg>
+      `;
+
+      const listHtml = days.map(d => {
+        const wxInfo = d.wx ? weatherCodeToInfo(d.wx.weatherCode) : { icon: "⛅", label: "MCS Seasonal Baseline" };
+        const tempText = d.wx && d.wx.tMax != null ? ` · ${Math.round(d.wx.tMin)}°/${Math.round(d.wx.tMax)}°C` : "";
+        const cloudText = d.wx ? ` · ${d.wx.cloudAvg}% cloud` : "";
+        const isSelected = selectedForecastDate === d.date;
+
+        const maxKw = Math.max(0.5, ...d.hourlyKw);
+        const pts = d.hourlyKw.slice(6, 20).map((kw, i) => {
+          const px = 12 + (i / 13) * 296;
+          const py = 62 - (kw / maxKw) * 48;
+          return `${px.toFixed(1)},${py.toFixed(1)}`;
+        }).join(" ");
+
+        const eastSharePct = d.physBaseKwh > 0 ? Math.round((d.eastPhysKwh / d.physBaseKwh) * 100) : 65;
+
+        return `
+          <div class="day-row ${isSelected ? "selected" : ""}" onclick="toggleForecastDay('${d.date}')">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="text-2xl w-8 text-center flex-shrink-0">${wxInfo.icon}</div>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold truncate">${formatNiceDate(d.date)}</div>
+                  <div class="text-xs text-slate-400 mt-0.5 truncate">${wxInfo.label}${cloudText}${tempText}</div>
+                </div>
+              </div>
+              <div class="text-right flex-shrink-0">
+                <div class="text-base sm:text-lg font-extrabold text-amber-400">${d.calibratedKwh.toFixed(1)} kWh</div>
+                <div class="text-[11px] text-slate-400">Range ${d.lowKwh.toFixed(1)}–${d.highKwh.toFixed(1)}</div>
+              </div>
+            </div>
+            <div class="hourly-drawer">
+              <div class="flex flex-wrap gap-2 mb-2 text-[11px]">
+                <div class="bg-[#131c31] border border-[#273554] rounded-lg px-2.5 py-1 text-slate-400">
+                  🌅 East (12 panels): <strong class="text-slate-100">${eastSharePct}%</strong>
+                </div>
+                <div class="bg-[#131c31] border border-[#273554] rounded-lg px-2.5 py-1 text-slate-400">
+                  🌇 West (6 panels): <strong class="text-slate-100">${100 - eastSharePct}%</strong>
+                </div>
+              </div>
+              <svg viewBox="0 0 320 78" width="100%" style="display:block;background:#0b1120;border-radius:10px;border:1px solid #273554;">
+                <polyline fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />
+                <text x="12" y="73" fill="#64748b" font-size="9">06:00</text>
+                <text x="148" y="73" fill="#64748b" font-size="9">12:00</text>
+                <text x="282" y="73" fill="#64748b" font-size="9">19:00</text>
+                <text x="308" y="14" text-anchor="end" fill="#94a3b8" font-size="9">Peak ${maxKw.toFixed(2)} kW</text>
+              </svg>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("forecastList").innerHTML = listHtml;
+    }
+
+    function renderLogTab() {
+      const today = getTodayStr();
+      const yesterday = addDays(today, -1);
+      const cal = getCalibrationMetrics();
+
+      document.getElementById("kFactorBadge").textContent = `${cal.kGlobal.toFixed(2)}×`;
+      document.getElementById("trainedCountBadge").textContent = `${cal.count} Day${cal.count === 1 ? "" : "s"} Trained`;
+      document.getElementById("calSiteVal").textContent = `${cal.kGlobal.toFixed(2)}×`;
+      document.getElementById("calEwVal").textContent = `${cal.ewBalance.toFixed(2)}`;
+      document.getElementById("calMaeVal").textContent = cal.mae != null ? `${cal.mae.toFixed(2)}` : "--";
+
+      document.getElementById("customDateInput").max = today;
+      if (!document.getElementById("customDateInput").value) {
+        document.getElementById("customDateInput").value = yesterday >= SYSTEM.installDate ? yesterday : SYSTEM.installDate;
+      }
+
+      const elapsedDates = [];
+      let cursor = SYSTEM.installDate;
+      while (cursor <= yesterday) {
+        elapsedDates.push(cursor);
+        cursor = addDays(cursor, 1);
+      }
+      elapsedDates.reverse();
+
+      let pendingCount = 0;
+      const cardsHtml = elapsedDates.map((dateStr, i) => {
+        const existing = appState.logs[dateStr];
+        if (!existing) pendingCount++;
+        const pred = predictForDate(dateStr);
+        const wxInfo = pred.wx ? weatherCodeToInfo(pred.wx.weatherCode) : { icon: "🌥️", label: "MCS Baseline" };
+        const inputId = `actual_in_${i}`;
+
+        const diffText = existing
+          ? (() => {
+              const diff = existing.actualKwh - pred.calibratedKwh;
+              const sign = diff >= 0 ? "+" : "";
+              const colorClass = Math.abs(diff) <= 0.6 ? "text-emerald-400" : "text-amber-400";
+              return `<span class="${colorClass} font-bold text-xs">Actual: ${existing.actualKwh.toFixed(2)} kWh (${sign}${diff.toFixed(2)})</span>`;
+            })()
+          : `<span class="badge">Needs Actual PV</span>`;
+
+        return `
+          <div class="pending-card ${existing ? "logged" : "needs-input"}">
+            <div class="flex items-start justify-between gap-2 mb-2.5">
+              <div>
+                <div class="font-bold text-sm">${formatNiceDate(dateStr, true)}</div>
+                <div class="text-xs text-slate-400 mt-0.5">
+                  Model expected: <strong class="text-slate-100">${pred.calibratedKwh.toFixed(2)} kWh</strong>
+                </div>
+              </div>
+              <div class="text-right">${diffText}</div>
+            </div>
+            <div class="bg-[#131c31] border border-[#273554] rounded-xl px-3 py-2 text-xs text-slate-400 mb-3 flex items-center justify-between flex-wrap gap-1.5">
+              <span>${wxInfo.icon} <strong class="text-slate-200">${wxInfo.label}</strong></span>
+              <span>${pred.wx ? `Cloud: ${pred.wx.cloudAvg}% · Max ${Math.round(pred.wx.tMax ?? 8)}°C` : "MCS seasonal baseline"}</span>
+            </div>
+            <div class="flex items-stretch gap-2">
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                max="80"
+                inputmode="decimal"
+                class="kwh-input"
+                id="${inputId}"
+                value="${existing ? existing.actualKwh : ""}"
+                placeholder="Hanchu PV kWh (e.g. 1.45)"
+              />
+              <button class="btn-primary" onclick="saveDailyActual('${dateStr}', '${inputId}')">
+                ${existing ? "Update" : "Save & Train"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("elapsedDaysList").innerHTML =
+        cardsHtml || `<div class="text-slate-400 text-xs">No elapsed days yet since 4 Dec 2026.</div>`;
+
+      const badge = document.getElementById("pendingBadge");
+      if (pendingCount > 0) {
+        badge.style.display = "flex";
+        badge.textContent = String(pendingCount);
+      } else {
+        badge.style.display = "none";
+      }
+    }
+
+    function renderHistoryTab() {
+      const entries = Object.values(appState.logs).sort((a, b) => b.date.localeCompare(a.date));
+      const totalKwh = entries.reduce((s, e) => s + e.actualKwh, 0);
+      const avgKwh = entries.length ? totalKwh / entries.length : 0;
+      const best = entries.reduce((b, e) => (!b || e.actualKwh > b.actualKwh ? e : b), null);
+
+      document.getElementById("histTotalKwh").innerHTML = `${totalKwh.toFixed(1)} <span class="text-xs font-semibold text-slate-400">kWh</span>`;
+      document.getElementById("histDaysCount").textContent = `${entries.length} day${entries.length === 1 ? "" : "s"} logged`;
+      document.getElementById("histAvgKwh").innerHTML = `${avgKwh.toFixed(2)} <span class="text-xs font-semibold text-slate-400">kWh</span>`;
+      document.getElementById("histBestKwh").innerHTML = best
+        ? `${best.actualKwh.toFixed(2)} <span class="text-xs font-semibold text-slate-400">kWh</span>`
+        : `0.0 <span class="text-xs font-semibold text-slate-400">kWh</span>`;
+      document.getElementById("histBestDate").textContent = best ? best.date.slice(5) : "--";
+
+      const chartEntries = [...entries].reverse().slice(-14);
+      if (chartEntries.length > 0) {
+        const maxVal = Math.max(3, ...chartEntries.map(e => Math.max(e.actualKwh, e.physBaseKwh) * 1.15));
+        const w = 560;
+        const h = 150;
+        const padL = 26;
+        const padB = 24;
+        const padT = 16;
+        const chartH = h - padB - padT;
+        const slotW = (w - padL) / chartEntries.length;
+
+        let bars = "";
+        chartEntries.forEach((e, i) => {
+          const cx = padL + slotW * i + slotW / 2;
+          const bw = Math.min(16, slotW * 0.34);
+          const hPred = Math.max(2, (e.physBaseKwh / maxVal) * chartH);
+          const hAct = Math.max(2, (e.actualKwh / maxVal) * chartH);
+          bars += `
+            <rect x="${cx - bw - 1}" y="${padT + chartH - hPred}" width="${bw}" height="${hPred}" rx="3" fill="#38bdf8" opacity="0.75" />
+            <rect x="${cx + 1}" y="${padT + chartH - hAct}" width="${bw}" height="${hAct}" rx="3" fill="#10b981" />
+            <text x="${cx}" y="${h - 6}" text-anchor="middle" fill="#94a3b8" font-size="10">${e.date.slice(8)}/${e.date.slice(5, 7)}</text>
+          `;
+        });
+
+        document.getElementById("historyChartWrap").innerHTML = `
+          <div class="flex gap-4 text-[11px] text-slate-400 mt-2.5 mb-1">
+            <span><strong class="text-sky-400">■</strong> Weather Model</span>
+            <span><strong class="text-emerald-400">■</strong> Actual PV</span>
+          </div>
+          <svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block;">
+            <line x1="${padL}" y1="${padT + chartH}" x2="${w - 6}" y2="${padT + chartH}" stroke="#273554" stroke-width="1" />
+            ${bars}
+          </svg>
+        `;
+      } else {
+        document.getElementById("historyChartWrap").innerHTML = `
+          <div class="text-xs text-slate-400 pt-3 pb-1">
+            Log your first day in the <strong>Log &amp; Train</strong> tab to see your Actual vs. Predicted comparison chart here.
+          </div>
+        `;
+      }
+
+      const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const byMonth = {};
+      entries.forEach(e => {
+        const ym = e.date.slice(0, 7);
+        if (!byMonth[ym]) byMonth[ym] = { ym, kwh: 0, days: 0 };
+        byMonth[ym].kwh += e.actualKwh;
+        byMonth[ym].days += 1;
+      });
+
+      const activeMonths = Object.values(byMonth).sort((a, b) => b.ym.localeCompare(a.ym));
+      if (activeMonths.length === 0) {
+        activeMonths.push({ ym: getTodayStr().slice(0, 7), kwh: 0, days: 0 });
+      }
+
+      document.getElementById("monthlyProgressList").innerHTML = activeMonths.map(m => {
+        const mIdx = Number(m.ym.slice(5, 7)) - 1;
+        const target = SYSTEM.mcsMonthlyKwh[mIdx];
+        const pct = Math.min(100, Math.round((m.kwh / target) * 100));
+        return `
+          <div class="mb-3 last:mb-0">
+            <div class="flex justify-between text-xs sm:text-sm">
+              <strong>${monthNames[mIdx]} ${m.ym.slice(0, 4)} (${m.days}d logged)</strong>
+              <span><strong>${m.kwh.toFixed(1)}</strong> / ${target} kWh MCS (${pct}%)</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;"></div></div>
+          </div>
+        `;
+      }).join("");
+
+      if (entries.length === 0) {
+        document.getElementById("historyLogList").innerHTML = `<div class="text-xs text-slate-400">No solar readings logged yet.</div>`;
+      } else {
+        document.getElementById("historyLogList").innerHTML = entries.map(e => {
+          const diff = e.actualKwh - e.physBaseKwh;
+          const sign = diff >= 0 ? "+" : "";
+          return `
+            <div class="flex items-center justify-between gap-2.5 py-3 border-b border-[#273554] last:border-b-0 last:pb-0">
+              <div class="min-w-0">
+                <div class="font-bold text-sm">${formatNiceDate(e.date, true)}</div>
+                <div class="text-xs text-slate-400 truncate">${e.wxSummary || "Logged"} · Model: ${e.physBaseKwh.toFixed(2)} kWh</div>
+              </div>
+              <div class="text-right flex-shrink-0">
+                <div class="font-extrabold text-base text-emerald-400">${e.actualKwh.toFixed(2)} kWh</div>
+                <div class="text-[11px] text-slate-400">${sign}${diff.toFixed(2)} kWh</div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    function renderAll() {
+      try { renderForecastTab(); } catch (e) { console.error("Forecast render error:", e); }
+      try { renderLogTab(); } catch (e) { console.error("Log render error:", e); }
+      try { renderHistoryTab(); } catch (e) { console.error("History render error:", e); }
+    }
+
+    // =========================================================================
+    // 9. BOOTSTRAP — INSTANT RENDER BEFORE ANY NETWORK CALL
+    // =========================================================================
+    loadState();
+    renderAll();
+    syncWeather(false);
+  </script>
+
+</body></html>
